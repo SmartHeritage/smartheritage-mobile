@@ -6,6 +6,7 @@ import '../../state/auth_state.dart';
 import '../../theme/app_theme.dart';
 import '../main_shell.dart';
 import 'complete_phone_screen.dart';
+import 'forgot_password_screen.dart';
 import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -67,6 +68,24 @@ class _LoginScreenState extends State<LoginScreen> {
         (route) => false,
       );
     }
+  }
+
+  Future<void> _forgotPassword() async {
+    final email = await Navigator.of(context).push<String>(
+      MaterialPageRoute(
+        builder: (_) => ForgotPasswordScreen(
+          initialEmail: _emailController.text.trim(),
+        ),
+      ),
+    );
+    if (email == null || !mounted) return;
+    // Đổi xong không tự đăng nhập (backend không trả token và đã thu hồi mọi
+    // phiên) — điền sẵn email để chỉ còn gõ mật khẩu mới.
+    _emailController.text = email;
+    _passwordController.clear();
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(context.l10n.passwordResetDone)));
   }
 
   Future<void> _loginWithGoogle() async {
@@ -186,7 +205,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 Align(
                   alignment: Alignment.centerRight,
                   child: TextButton(
-                    onPressed: () {},
+                    onPressed: _busy ? null : _forgotPassword,
                     child: Text(context.l10n.forgotPassword),
                   ),
                 ),

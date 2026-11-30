@@ -1122,4 +1122,75 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get completePhoneUseOtherAccount => 'Dùng tài khoản khác';
+
+  @override
+  String get forgotTitle => 'Quên mật khẩu';
+
+  @override
+  String get forgotEmailSubtitle =>
+      'Nhập email tài khoản của bạn, chúng tôi sẽ gửi mã xác nhận 6 số để đặt lại mật khẩu.';
+
+  @override
+  String get forgotSendCode => 'Gửi mã';
+
+  @override
+  String get forgotCodeTitle => 'Nhập mã xác nhận';
+
+  @override
+  String forgotCodeSubtitle(String email) {
+    return 'Nếu $email đã đăng ký, mã 6 số vừa được gửi tới hộp thư. Mã có hiệu lực 15 phút.';
+  }
+
+  @override
+  String get fieldResetCode => 'Mã 6 số';
+
+  @override
+  String get invalidResetCode => 'Mã gồm 6 chữ số';
+
+  @override
+  String get forgotContinue => 'Tiếp tục';
+
+  @override
+  String get forgotResend => 'Gửi lại mã';
+
+  @override
+  String forgotResendIn(int seconds) {
+    return 'Gửi lại mã sau $seconds giây';
+  }
+
+  @override
+  String get forgotChangeEmail => 'Đổi email';
+
+  @override
+  String get forgotCodeResent => 'Đã gửi lại mã, hãy kiểm tra hộp thư';
+
+  @override
+  String get forgotNewPasswordTitle => 'Đặt mật khẩu mới';
+
+  @override
+  String get forgotNewPasswordSubtitle =>
+      'Mật khẩu mới tối thiểu 8 ký tự. Sau khi đổi, mọi thiết bị đang đăng nhập tài khoản này sẽ bị đăng xuất.';
+
+  @override
+  String get fieldNewPassword => 'Mật khẩu mới';
+
+  @override
+  String get fieldConfirmPassword => 'Nhập lại mật khẩu mới';
+
+  @override
+  String get passwordMismatch => 'Mật khẩu nhập lại không khớp';
+
+  @override
+  String get passwordTooLong => 'Mật khẩu tối đa 72 ký tự';
+
+  @override
+  String get forgotSubmit => 'Đổi mật khẩu';
+
+  @override
+  String get resetCodeRejected =>
+      'Mã không đúng hoặc đã hết hạn. Hãy kiểm tra lại hoặc gửi mã mới.';
+
+  @override
+  String get passwordResetDone =>
+      'Đã đổi mật khẩu. Hãy đăng nhập bằng mật khẩu mới.';
 }

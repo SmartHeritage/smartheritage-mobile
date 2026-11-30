@@ -2077,6 +2077,132 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Dùng tài khoản khác'**
   String get completePhoneUseOtherAccount;
+
+  /// No description provided for @forgotTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quên mật khẩu'**
+  String get forgotTitle;
+
+  /// No description provided for @forgotEmailSubtitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập email tài khoản của bạn, chúng tôi sẽ gửi mã xác nhận 6 số để đặt lại mật khẩu.'**
+  String get forgotEmailSubtitle;
+
+  /// No description provided for @forgotSendCode.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gửi mã'**
+  String get forgotSendCode;
+
+  /// No description provided for @forgotCodeTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập mã xác nhận'**
+  String get forgotCodeTitle;
+
+  /// No description provided for @forgotCodeSubtitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nếu {email} đã đăng ký, mã 6 số vừa được gửi tới hộp thư. Mã có hiệu lực 15 phút.'**
+  String forgotCodeSubtitle(String email);
+
+  /// No description provided for @fieldResetCode.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mã 6 số'**
+  String get fieldResetCode;
+
+  /// No description provided for @invalidResetCode.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mã gồm 6 chữ số'**
+  String get invalidResetCode;
+
+  /// No description provided for @forgotContinue.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tiếp tục'**
+  String get forgotContinue;
+
+  /// No description provided for @forgotResend.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gửi lại mã'**
+  String get forgotResend;
+
+  /// No description provided for @forgotResendIn.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gửi lại mã sau {seconds} giây'**
+  String forgotResendIn(int seconds);
+
+  /// No description provided for @forgotChangeEmail.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đổi email'**
+  String get forgotChangeEmail;
+
+  /// No description provided for @forgotCodeResent.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã gửi lại mã, hãy kiểm tra hộp thư'**
+  String get forgotCodeResent;
+
+  /// No description provided for @forgotNewPasswordTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đặt mật khẩu mới'**
+  String get forgotNewPasswordTitle;
+
+  /// No description provided for @forgotNewPasswordSubtitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mật khẩu mới tối thiểu 8 ký tự. Sau khi đổi, mọi thiết bị đang đăng nhập tài khoản này sẽ bị đăng xuất.'**
+  String get forgotNewPasswordSubtitle;
+
+  /// No description provided for @fieldNewPassword.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mật khẩu mới'**
+  String get fieldNewPassword;
+
+  /// No description provided for @fieldConfirmPassword.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập lại mật khẩu mới'**
+  String get fieldConfirmPassword;
+
+  /// No description provided for @passwordMismatch.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mật khẩu nhập lại không khớp'**
+  String get passwordMismatch;
+
+  /// No description provided for @passwordTooLong.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mật khẩu tối đa 72 ký tự'**
+  String get passwordTooLong;
+
+  /// No description provided for @forgotSubmit.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đổi mật khẩu'**
+  String get forgotSubmit;
+
+  /// No description provided for @resetCodeRejected.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mã không đúng hoặc đã hết hạn. Hãy kiểm tra lại hoặc gửi mã mới.'**
+  String get resetCodeRejected;
+
+  /// No description provided for @passwordResetDone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã đổi mật khẩu. Hãy đăng nhập bằng mật khẩu mới.'**
+  String get passwordResetDone;
 }
 
 class _AppLocalizationsDelegate

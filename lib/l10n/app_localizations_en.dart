@@ -1126,4 +1126,75 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get completePhoneUseOtherAccount => 'Use another account';
+
+  @override
+  String get forgotTitle => 'Forgot password';
+
+  @override
+  String get forgotEmailSubtitle =>
+      'Enter your account email and we\'ll send you a 6-digit code to reset your password.';
+
+  @override
+  String get forgotSendCode => 'Send code';
+
+  @override
+  String get forgotCodeTitle => 'Enter the code';
+
+  @override
+  String forgotCodeSubtitle(String email) {
+    return 'If $email is registered, a 6-digit code has just been sent to that inbox. The code is valid for 15 minutes.';
+  }
+
+  @override
+  String get fieldResetCode => '6-digit code';
+
+  @override
+  String get invalidResetCode => 'The code has 6 digits';
+
+  @override
+  String get forgotContinue => 'Continue';
+
+  @override
+  String get forgotResend => 'Resend code';
+
+  @override
+  String forgotResendIn(int seconds) {
+    return 'Resend code in ${seconds}s';
+  }
+
+  @override
+  String get forgotChangeEmail => 'Change email';
+
+  @override
+  String get forgotCodeResent => 'Code sent again, check your inbox';
+
+  @override
+  String get forgotNewPasswordTitle => 'Set a new password';
+
+  @override
+  String get forgotNewPasswordSubtitle =>
+      'At least 8 characters. After the change, every device signed in to this account will be signed out.';
+
+  @override
+  String get fieldNewPassword => 'New password';
+
+  @override
+  String get fieldConfirmPassword => 'Re-enter new password';
+
+  @override
+  String get passwordMismatch => 'Passwords don\'t match';
+
+  @override
+  String get passwordTooLong => 'Password can be at most 72 characters';
+
+  @override
+  String get forgotSubmit => 'Change password';
+
+  @override
+  String get resetCodeRejected =>
+      'The code is wrong or has expired. Check it again or request a new one.';
+
+  @override
+  String get passwordResetDone =>
+      'Password changed. Sign in with your new password.';
 }

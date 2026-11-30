@@ -185,6 +185,52 @@ class AuthController extends ChangeNotifier {
     }
   }
 
+  /// Quên mật khẩu, bước 1: xin backend gửi mã 6 số tới email. Backend luôn
+  /// trả 204 dù email có tài khoản hay không (và lặng lẽ bỏ qua lần xin lại
+  /// trong 60 giây), nên ở đây không có gì để kiểm — màn hình chỉ nhắc xem hộp
+  /// thư.
+  Future<void> requestPasswordReset(String email) async {
+    await _api.post('/auth/password/forgot', body: {'email': email.trim()});
+  }
+
+  /// Bước 2: kiểm mã trước khi cho nhập mật khẩu mới (không tiêu mã). Đoán sai
+  /// cũng bị trừ lượt — 5 lần là mã chết, phải xin mã mới.
+  Future<void> verifyResetCode({required String email, required String otp}) async {
+    try {
+      await _api.post('/auth/password/verify-code', body: {
+        'email': email.trim(),
+        'otp': otp,
+      });
+    } on ApiException catch (e) {
+      throw _resetCodeError(e);
+    }
+  }
+
+  /// Bước 3: tiêu mã và đặt mật khẩu mới. Backend thu hồi mọi phiên của tài
+  /// khoản, nên sau đó phải đăng nhập lại bằng mật khẩu mới.
+  Future<void> resetPassword({
+    required String email,
+    required String otp,
+    required String newPassword,
+  }) async {
+    try {
+      await _api.post('/auth/password/reset', body: {
+        'email': email.trim(),
+        'otp': otp,
+        'newPassword': newPassword,
+      });
+    } on ApiException catch (e) {
+      throw _resetCodeError(e);
+    }
+  }
+
+  /// 400 của hai bước dùng mã gần như luôn là "Invalid or expired code" (tiếng
+  /// Anh, viết cho dev) — đổi sang câu người dùng hiểu được; độ dài mật khẩu
+  /// đã chặn ở màn hình nên không còn 400 nào khác đáng phân biệt.
+  ApiException _resetCodeError(ApiException e) => e.statusCode == 400
+      ? ApiException(appStrings.resetCodeRejected, statusCode: 400)
+      : e;
+
   /// Cập nhật hồ sơ qua `PATCH /auth/me`. Chỉ gửi những trường được truyền.
   Future<void> updateProfile({
     String? fullName,

@@ -3,11 +3,14 @@ import 'package:flutter/services.dart';
 
 import '../../data/artifact_repository.dart';
 import '../../data/attraction.dart';
+import '../../data/ticket_repository.dart';
 import '../../l10n/l10n.dart';
 import '../../state/auth_state.dart';
 import '../../state/beacon_scan_state.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/heritage_map.dart';
+import '../tickets/ticket_widgets.dart';
+import '../tickets/tickets_screen.dart';
 import 'area_attractions_screen.dart';
 
 /// Tab Bản đồ: bản đồ Mapbox với mọi khu du lịch (địa điểm) đã có vị trí.
@@ -19,7 +22,11 @@ import 'area_attractions_screen.dart';
 /// Chưa tải được khu du lịch nào (dữ liệu mẫu) thì tab này là thẳng danh sách
 /// "Tất cả hiện vật" như trước.
 class MapScreen extends StatefulWidget {
-  const MapScreen({super.key});
+  const MapScreen({super.key, this.showTickets = false});
+
+  /// Nút mua vé trên thẻ địa điểm (địa điểm có gói đang bán). Chỉ V2 bật
+  /// (2026-11-30); V1 mở bản đồ từ sidebar, chưa có mua vé.
+  final bool showTickets;
 
   @override
   State<MapScreen> createState() => _MapScreenState();
@@ -54,6 +61,64 @@ class _MapScreenState extends State<MapScreen> {
       if (areaId != null) return areaId;
     }
     return null;
+  }
+
+  /// Gói đang bán + khách đã có vé chưa, hỏi một lần cho mỗi địa điểm được
+  /// chọn. Rời màn mua vé thì xoá để hỏi lại (có thể vừa mua xong).
+  final _tickets = <String, Future<(SitePackage?, bool)>>{};
+
+  Future<(SitePackage?, bool)> _ticketFor(TourismArea area) =>
+      _tickets[area.id] ??= () async {
+        final repo = TicketRepository.instance;
+        try {
+          final package = await repo.packageFor(area.id);
+          if (package == null || !AuthController.instance.isLoggedIn) {
+            return (package, false);
+          }
+          final now = DateTime.now();
+          final owned = (await repo.passes()).any(
+            (p) => p.tourismAreaId == area.id && p.isActiveAt(now),
+          );
+          return (package, owned);
+        } catch (_) {
+          // Lỗi mạng: không hiện nút, lần chọn sau hỏi lại.
+          _tickets.remove(area.id);
+          return (null, false);
+        }
+      }();
+
+  Widget _ticketButton(TourismArea area) {
+    return FutureBuilder(
+      future: _ticketFor(area),
+      builder: (context, snapshot) {
+        final (package, owned) = snapshot.data ?? (null, false);
+        if (package == null) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: OutlinedButton.icon(
+            onPressed: () async {
+              await openTicketPurchase(context, area);
+              if (mounted) setState(() => _tickets.remove(area.id));
+            },
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size.fromHeight(44),
+            ),
+            icon: Icon(
+              owned
+                  ? Icons.verified_outlined
+                  : Icons.confirmation_number_outlined,
+              size: 19,
+            ),
+            label: Text(
+              owned
+                  ? context.l10n.ticketOwnedShort
+                  : context.l10n.mapBuyTicket(formatVnd(package.amount)),
+              style: const TextStyle(fontSize: 14),
+            ),
+          ),
+        );
+      },
+    );
   }
 
   int _attractionCount(TourismArea area) =>
@@ -302,6 +367,8 @@ class _MapScreenState extends State<MapScreen> {
                   isHere: selected.id == hereId,
                   onOpen: () => _open(selected),
                   onClose: () => setState(() => _selectedId = null),
+                  ticketButton:
+                      widget.showTickets ? _ticketButton(selected) : null,
                 ),
               ),
           ],
@@ -486,6 +553,7 @@ class _AreaCard extends StatelessWidget {
     required this.isHere,
     required this.onOpen,
     required this.onClose,
+    this.ticketButton,
   });
 
   final TourismArea area;
@@ -493,6 +561,9 @@ class _AreaCard extends StatelessWidget {
   final bool isHere;
   final VoidCallback onOpen;
   final VoidCallback onClose;
+
+  /// Nút mua vé dưới "Xem các khu vực" (tự ẩn khi địa điểm không bán vé).
+  final Widget? ticketButton;
 
   @override
   Widget build(BuildContext context) {
@@ -629,6 +700,7 @@ class _AreaCard extends StatelessWidget {
                     style: const TextStyle(fontSize: 14),
                   ),
                 ),
+                ?ticketButton,
               ],
             ),
           ),

@@ -1197,4 +1197,109 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get passwordResetDone =>
       'Password changed. Sign in with your new password.';
+
+  @override
+  String get ticketTitle => 'Admission tickets';
+
+  @override
+  String get ticketNoAreas => 'No places yet.';
+
+  @override
+  String get ticketFreeShort => 'Free';
+
+  @override
+  String get ticketOwnedShort => 'Owned';
+
+  @override
+  String get ticketFreeArea =>
+      'This place doesn\'t sell tickets right now — you can visit for free.';
+
+  @override
+  String ticketPayButton(String price) {
+    return 'Pay $price';
+  }
+
+  @override
+  String get ticketPayHint =>
+      'You\'ll be taken to the Pay2S payment page. When you\'re done, come back to the app to get your ticket.';
+
+  @override
+  String get ticketWaitingTitle => 'Waiting for payment';
+
+  @override
+  String get ticketWaitingBody =>
+      'Finish paying on the Pay2S page. Your ticket is issued as soon as the payment arrives.';
+
+  @override
+  String get ticketOpenPayment => 'Open payment page';
+
+  @override
+  String get ticketCheckAgain => 'I\'ve paid — check again';
+
+  @override
+  String get ticketStillPending =>
+      'Payment not received yet. If you just paid, please wait a few minutes.';
+
+  @override
+  String get ticketPaidSuccess => 'Payment successful — your ticket is ready';
+
+  @override
+  String get ticketOrderCancelled =>
+      'The payment was cancelled. You can buy again.';
+
+  @override
+  String get ticketOrderStuck =>
+      'We couldn\'t create a payment page for your order and it\'s stuck. Please ask the ticket counter for help.';
+
+  @override
+  String get ticketOpenPayFailed => 'Couldn\'t open the payment page';
+
+  @override
+  String get ticketOwnedTitle => 'You have a ticket';
+
+  @override
+  String get ticketOwnedBody =>
+      'Your ticket is tied to your account — just stay signed in to the app during your visit.';
+
+  @override
+  String ticketActivatedAt(String date) {
+    return 'Activated $date';
+  }
+
+  @override
+  String ticketExpiresAt(String date) {
+    return 'Expires $date';
+  }
+
+  @override
+  String get ticketNoExpiry => 'No expiry date';
+
+  @override
+  String get ticketOnlineDisabled =>
+      'Online payment isn\'t open for this place yet. Please buy at the ticket counter.';
+
+  @override
+  String get ticketAlreadyOwned => 'You already have a ticket for this place';
+
+  @override
+  String get ticketNoPackage => 'This place doesn\'t sell tickets right now';
+
+  @override
+  String get ticketGatewayError =>
+      'The payment gateway is having trouble. Please try again later.';
+
+  @override
+  String mapBuyTicket(String price) {
+    return 'Buy ticket · $price';
+  }
+
+  @override
+  String get ticketRequiredTitle => 'This area needs an admission ticket';
+
+  @override
+  String get ticketRequiredMessage =>
+      'You\'re near an exhibit at a place that sells tickets. Buy a ticket to hear the audio guide and see exhibit details when you scan.';
+
+  @override
+  String get ticketRequiredBuy => 'Buy ticket';
 }

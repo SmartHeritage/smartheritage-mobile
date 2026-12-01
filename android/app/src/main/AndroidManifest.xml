@@ -56,5 +56,11 @@
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
         </intent>
+        <!-- Mở trang thanh toán Pay2S bằng trình duyệt (url_launcher); Android 11+
+             phải khai báo thì mới thấy được app trình duyệt. -->
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="https"/>
+        </intent>
     </queries>
 </manifest>

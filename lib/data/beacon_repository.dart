@@ -87,6 +87,26 @@ class BeaconRepository {
         .toList();
   }
 
+  /// Beacon [resolve] trả `resolved: false` có phải vì chưa có vé không.
+  ///
+  /// `/beacons/resolve` trả y hệt nhau cho beacon lạ và beacon thuộc địa điểm
+  /// bán vé mà tài khoản chưa có vé; chỉ `GET /beacons/lookup` tách được hai
+  /// trường hợp: 403 = cần vé, 404 = beacon lạ. Lỗi mạng thì ném ra để bên
+  /// gọi hỏi lại sau.
+  Future<bool> requiresTicket(BeaconIdentity beacon) async {
+    try {
+      await _api.get('/beacons/lookup', query: {
+        'proximityUuid': beacon.proximityUuid,
+        'major': '${beacon.major}',
+        'minor': '${beacon.minor}',
+      });
+      return false;
+    } on ApiException catch (e) {
+      if (e.isNetwork) rethrow;
+      return e.statusCode == 403;
+    }
+  }
+
   /// Ghi một lượt quét (`POST /scans`): backend đếm lượt khách, cập nhật mức
   /// đông người, và — nếu đang đăng nhập — ghi lịch sử tham quan. Gửi kèm
   /// [artifactId] khi beacon phục vụ nhiều hiện vật, để lượt ghé được tính

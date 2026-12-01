@@ -28,7 +28,7 @@ void main() {
         'Yêu thích',
         'Giới thiệu',
         'Lịch sử',
-        'Góp ý',
+        'Vé tham quan',
         'Trợ giúp',
         'Cài đặt',
       ]) {

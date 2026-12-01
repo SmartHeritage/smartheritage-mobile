@@ -20,7 +20,7 @@ class DeviceId {
     final prefs = await SharedPreferences.getInstance();
     var id = prefs.getString(_key);
     if (id == null || !_valid.hasMatch(id)) {
-      id = _generate();
+      id = uuidV4();
       await prefs.setString(_key, id);
     }
     return _cached = id;
@@ -28,8 +28,9 @@ class DeviceId {
 
   static final _valid = RegExp(r'^[A-Za-z0-9-]{8,64}$');
 
-  /// UUID v4 dạng chuỗi — đủ ngẫu nhiên, đúng định dạng backend nhận.
-  static String _generate() {
+  /// UUID v4 dạng chuỗi — đủ ngẫu nhiên, đúng định dạng backend nhận. Cũng
+  /// dùng làm `Idempotency-Key` khi tạo đơn mua vé.
+  static String uuidV4() {
     final rnd = Random.secure();
     final b = List<int>.generate(16, (_) => rnd.nextInt(256));
     b[6] = (b[6] & 0x0f) | 0x40;

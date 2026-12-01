@@ -53,8 +53,20 @@ class BeaconScanController extends ChangeNotifier {
   @visibleForTesting
   static bool askToChoose = const bool.fromEnvironment('HOME_V2');
 
+  /// Bản V2 báo "cần mua vé" khi beacon gần nhất thuộc địa điểm bán vé mà
+  /// tài khoản chưa có vé (2026-11-30); V1 giữ im như beacon lạ. Gán được
+  /// trong test.
+  @visibleForTesting
+  static bool detectTicketRequired = const bool.fromEnvironment('HOME_V2');
+
   bool _isScanning = false;
   Artifact? _detected;
+
+  /// Beacon backend giấu vì chưa có vé (`/beacons/lookup` 403), beacon đã báo
+  /// trong phiên quét này, và cờ chờ màn hình mở sheet "cần mua vé".
+  final Set<BeaconIdentity> _needsTicket = {};
+  final Set<BeaconIdentity> _ticketAnnounced = {};
+  bool _ticketRequired = false;
   List<Artifact> _detectedChoices = const [];
 
   /// Nguồn của lượt quét gần nhất (`beacon`/`manual`) — lượt ghi lại khi khách
@@ -117,6 +129,24 @@ class BeaconScanController extends ChangeNotifier {
   /// vật trở lên (chỉ bản V2) — khách chọn trước, app không tự phát. Rỗng thì
   /// cứ theo [detected] như cũ. Xoá cùng [consumeDetection].
   List<Artifact> get detectedChoices => _detectedChoices;
+
+  /// Khách đang đứng cạnh beacon của địa điểm cần vé mà chưa có vé — màn
+  /// hình mở sheet mời mua vé rồi gọi [consumeTicketRequired]. Mỗi beacon chỉ
+  /// báo một lần mỗi phiên quét để khỏi làm phiền khi khách bấm "Để sau".
+  bool get ticketRequired => _ticketRequired;
+
+  void consumeTicketRequired() => _ticketRequired = false;
+
+  /// Vừa mua vé xong: quên các beacon bị khoá để nhịp quét sau hỏi backend
+  /// lại — giờ chúng resolve ra hiện vật như thường.
+  void forgetTicketBeacons() {
+    for (final id in _needsTicket) {
+      _resolved.remove(id);
+    }
+    _needsTicket.clear();
+    _ticketAnnounced.clear();
+    _ticketRequired = false;
+  }
 
   /// Vùng beacon khách đang đứng — để bản đồ tô sáng "Bạn đang ở khu vực
   /// Beacon …". Backend không định vị người dùng, nên đây là toàn bộ những gì
@@ -184,6 +214,11 @@ class BeaconScanController extends ChangeNotifier {
 
     final catalog = ArtifactRepository.instance;
     for (final h in near) {
+      // Beacon bị khoá gần hơn mọi beacon mở → khách đang ở khu cần vé.
+      if (_needsTicket.contains(h.identity)) {
+        _announceTicketRequired(h.identity);
+        return;
+      }
       final candidate = _resolved[h.identity];
       if (candidate == null || !candidate.resolved) continue;
       final artifacts = [
@@ -218,11 +253,30 @@ class BeaconScanController extends ChangeNotifier {
         _resolved[unknown[i]] = candidates[i];
       }
       _resolveRetryAt = null;
+      if (detectTicketRequired) {
+        for (var i = 0; i < unknown.length && i < candidates.length; i++) {
+          if (candidates[i].resolved) continue;
+          // Hỏi một lần mỗi beacon (beacon lạ cũng nhớ trong _resolved).
+          try {
+            if (await BeaconRepository.instance.requiresTicket(unknown[i])) {
+              _needsTicket.add(unknown[i]);
+            }
+          } on Exception {
+            // Mất mạng giữa chừng: coi như beacon lạ, không chặn resolve.
+          }
+        }
+      }
     } on Exception {
       _resolveRetryAt = _clock().add(_resolveBackoff);
     } finally {
       _resolving.removeAll(unknown);
     }
+  }
+
+  void _announceTicketRequired(BeaconIdentity id) {
+    if (!_ticketAnnounced.add(id)) return;
+    _ticketRequired = true;
+    notifyListeners();
   }
 
   Future<void> _mockSighting() async {
@@ -380,6 +434,9 @@ class BeaconScanController extends ChangeNotifier {
     _resolved.clear();
     _resolving.clear();
     _resolveRetryAt = null;
+    _needsTicket.clear();
+    _ticketAnnounced.clear();
+    _ticketRequired = false;
     _isScanning = false;
     _detected = null;
     _detectedChoices = const [];

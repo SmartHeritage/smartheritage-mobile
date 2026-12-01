@@ -11,10 +11,19 @@ import 'token_store.dart';
 /// Lỗi trả về từ backend hoặc lỗi mạng, đã gói thành thông điệp tiếng Việt
 /// đủ để hiển thị thẳng cho người dùng.
 class ApiException implements Exception {
-  ApiException(this.message, {this.statusCode, this.isNetwork = false});
+  ApiException(
+    this.message, {
+    this.statusCode,
+    this.isNetwork = false,
+    this.code,
+  });
 
   final String message;
   final int? statusCode;
+
+  /// Mã lỗi máy đọc của backend (vd. `PAY2S_DISABLED`), nếu body có trường
+  /// `code` dạng chuỗi. Phần lớn route chỉ trả `message`.
+  final String? code;
 
   /// `true` khi không gọi tới được server (mất mạng, server chưa bật, timeout).
   /// Bên gọi dùng cờ này để quyết định có rơi về dữ liệu mock hay không.
@@ -51,8 +60,13 @@ class ApiClient {
   Future<dynamic> get(String path, {Map<String, String>? query}) =>
       _send('GET', path, query: query);
 
-  Future<dynamic> post(String path, {Object? body}) =>
-      _send('POST', path, body: body);
+  /// [headers] cho vài route cần header riêng, vd. `Idempotency-Key` khi tạo
+  /// đơn thanh toán.
+  Future<dynamic> post(
+    String path, {
+    Object? body,
+    Map<String, String>? headers,
+  }) => _send('POST', path, body: body, headers: headers);
 
   Future<dynamic> put(String path, {Object? body}) =>
       _send('PUT', path, body: body);
@@ -68,6 +82,7 @@ class ApiClient {
     String path, {
     Map<String, String>? query,
     Object? body,
+    Map<String, String>? headers,
     bool allowRefresh = true,
   }) async {
     final uri = Uri.parse('$baseUrl$path').replace(
@@ -76,6 +91,7 @@ class ApiClient {
 
     final request = http.Request(method, uri)
       ..headers['accept'] = 'application/json';
+    if (headers != null) request.headers.addAll(headers);
     final token = TokenStore.instance.accessToken;
     if (token != null) request.headers['authorization'] = 'Bearer $token';
     if (body != null) {
@@ -104,7 +120,7 @@ class ApiClient {
         TokenStore.instance.hasSession) {
       if (await _refreshSession()) {
         return _send(method, path, query: query, body: body,
-            allowRefresh: false);
+            headers: headers, allowRefresh: false);
       }
     }
 
@@ -133,7 +149,10 @@ class ApiClient {
       final message = parsed is Map && parsed['message'] is String
           ? parsed['message'] as String
           : _genericError(status);
-      throw ApiException(message, statusCode: status);
+      final code = parsed is Map && parsed['code'] is String
+          ? parsed['code'] as String
+          : null;
+      throw ApiException(message, statusCode: status, code: code);
     }
     return parsed;
   }

@@ -2203,6 +2203,180 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Đã đổi mật khẩu. Hãy đăng nhập bằng mật khẩu mới.'**
   String get passwordResetDone;
+
+  /// No description provided for @ticketTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vé tham quan'**
+  String get ticketTitle;
+
+  /// No description provided for @ticketNoAreas.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có địa điểm nào.'**
+  String get ticketNoAreas;
+
+  /// No description provided for @ticketFreeShort.
+  ///
+  /// In vi, this message translates to:
+  /// **'Miễn phí'**
+  String get ticketFreeShort;
+
+  /// No description provided for @ticketOwnedShort.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã có vé'**
+  String get ticketOwnedShort;
+
+  /// No description provided for @ticketFreeArea.
+  ///
+  /// In vi, this message translates to:
+  /// **'Địa điểm này hiện không bán vé — bạn có thể tham quan miễn phí.'**
+  String get ticketFreeArea;
+
+  /// No description provided for @ticketPayButton.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thanh toán {price}'**
+  String ticketPayButton(String price);
+
+  /// No description provided for @ticketPayHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn sẽ được chuyển sang trang thanh toán Pay2S. Thanh toán xong, quay lại ứng dụng để nhận vé.'**
+  String get ticketPayHint;
+
+  /// No description provided for @ticketWaitingTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang chờ thanh toán'**
+  String get ticketWaitingTitle;
+
+  /// No description provided for @ticketWaitingBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hoàn tất thanh toán trên trang Pay2S. Vé sẽ được cấp ngay khi hệ thống nhận được tiền.'**
+  String get ticketWaitingBody;
+
+  /// No description provided for @ticketOpenPayment.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở trang thanh toán'**
+  String get ticketOpenPayment;
+
+  /// No description provided for @ticketCheckAgain.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tôi đã thanh toán — kiểm tra lại'**
+  String get ticketCheckAgain;
+
+  /// No description provided for @ticketStillPending.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa nhận được thanh toán. Nếu bạn vừa trả, vui lòng đợi thêm ít phút.'**
+  String get ticketStillPending;
+
+  /// No description provided for @ticketPaidSuccess.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thanh toán thành công — vé đã được cấp'**
+  String get ticketPaidSuccess;
+
+  /// No description provided for @ticketOrderCancelled.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đơn thanh toán đã bị huỷ. Bạn có thể mua lại.'**
+  String get ticketOrderCancelled;
+
+  /// No description provided for @ticketOrderStuck.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không tạo được trang thanh toán cho đơn của bạn và đơn đang bị treo. Vui lòng liên hệ quầy vé để được hỗ trợ.'**
+  String get ticketOrderStuck;
+
+  /// No description provided for @ticketOpenPayFailed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không mở được trang thanh toán'**
+  String get ticketOpenPayFailed;
+
+  /// No description provided for @ticketOwnedTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn đã có vé'**
+  String get ticketOwnedTitle;
+
+  /// No description provided for @ticketOwnedBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vé gắn với tài khoản của bạn — chỉ cần đăng nhập ứng dụng khi tham quan.'**
+  String get ticketOwnedBody;
+
+  /// No description provided for @ticketActivatedAt.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kích hoạt lúc {date}'**
+  String ticketActivatedAt(String date);
+
+  /// No description provided for @ticketExpiresAt.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hết hạn lúc {date}'**
+  String ticketExpiresAt(String date);
+
+  /// No description provided for @ticketNoExpiry.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có hạn sử dụng'**
+  String get ticketNoExpiry;
+
+  /// No description provided for @ticketOnlineDisabled.
+  ///
+  /// In vi, this message translates to:
+  /// **'Địa điểm chưa mở thanh toán trực tuyến. Vui lòng mua vé tại quầy.'**
+  String get ticketOnlineDisabled;
+
+  /// No description provided for @ticketAlreadyOwned.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn đã có vé cho địa điểm này'**
+  String get ticketAlreadyOwned;
+
+  /// No description provided for @ticketNoPackage.
+  ///
+  /// In vi, this message translates to:
+  /// **'Địa điểm này hiện không bán vé'**
+  String get ticketNoPackage;
+
+  /// No description provided for @ticketGatewayError.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cổng thanh toán đang gặp sự cố. Vui lòng thử lại sau.'**
+  String get ticketGatewayError;
+
+  /// No description provided for @mapBuyTicket.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mua vé · {price}'**
+  String mapBuyTicket(String price);
+
+  /// No description provided for @ticketRequiredTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khu vực này cần vé tham quan'**
+  String get ticketRequiredTitle;
+
+  /// No description provided for @ticketRequiredMessage.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn đang ở gần một hiện vật của địa điểm có bán vé. Mua vé để nghe thuyết minh và xem thông tin hiện vật khi quét.'**
+  String get ticketRequiredMessage;
+
+  /// No description provided for @ticketRequiredBuy.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mua vé'**
+  String get ticketRequiredBuy;
 }
 
 class _AppLocalizationsDelegate

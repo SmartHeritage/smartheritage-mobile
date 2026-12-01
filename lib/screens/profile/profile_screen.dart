@@ -12,6 +12,7 @@ import '../auth/register_screen.dart';
 import '../feedback/feedback_screen.dart';
 import '../help/help_screen.dart';
 import '../history/history_screen.dart';
+import '../tickets/tickets_screen.dart';
 import 'edit_profile_screen.dart';
 import 'language_screen.dart';
 
@@ -22,6 +23,7 @@ class ProfileScreen extends StatelessWidget {
     this.showEditProfile = true,
     this.linkAbout = false,
     this.showAccountCard = true,
+    this.showTickets = false,
   });
 
   /// Tiêu đề thanh trên; mặc định "Tài khoản của tôi". V2 mở trang này từ ô
@@ -31,6 +33,10 @@ class ProfileScreen extends StatelessWidget {
   /// Mục "Chỉnh sửa thông tin cá nhân". Trang Cài đặt của V2 bỏ mục này theo
   /// yêu cầu (2026-10-21); V1 vẫn có.
   final bool showEditProfile;
+
+  /// Mục "Vé tham quan" (mua vé theo địa điểm). Chỉ trang Cài đặt của V2 bật
+  /// (2026-11-30); V1 chưa có.
+  final bool showTickets;
 
   /// Mục "Về ứng dụng" mở trang Giới thiệu. Chỉ trang Cài đặt của V2 bật
   /// (2026-10-21); V1 giữ nguyên.
@@ -84,6 +90,13 @@ class ProfileScreen extends StatelessWidget {
                   MaterialPageRoute(builder: (_) => const LanguageScreen()),
                 ),
               ),
+              if (showTickets)
+                _menuItem(
+                  context,
+                  icon: Icons.confirmation_number_outlined,
+                  title: context.l10n.ticketTitle,
+                  onTap: () => openTickets(context),
+                ),
               _menuItem(
                 context,
                 icon: Icons.history,

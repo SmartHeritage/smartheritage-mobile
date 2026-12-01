@@ -14,9 +14,9 @@ import '../../state/visit_history_state.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/artifact_widgets.dart';
 import '../../widgets/beacon_choice_sheet.dart';
+import '../../widgets/ticket_required_sheet.dart';
 import '../artifact/artifact_detail_screen.dart';
 import '../favorites/favorites_screen.dart';
-import '../feedback/feedback_screen.dart';
 import '../help/help_screen.dart';
 import '../history/history_screen.dart';
 import '../map/map_screen.dart';
@@ -25,6 +25,7 @@ import '../news/news_detail_screen.dart';
 import '../profile/language_screen.dart';
 import '../profile/profile_screen.dart';
 import '../scan/beacon_scan_screen.dart';
+import '../tickets/tickets_screen.dart';
 import 'home_screen.dart' show BeaconDetectedSheet;
 
 /// Bản dựng thử trang chủ theo ngôn ngữ thị giác của app HCMC Metro: hero
@@ -70,6 +71,11 @@ class _HomeScreenV2State extends State<HomeScreenV2> {
   /// Beacon nhiều hiện vật: hiện danh sách, đợi khách chọn rồi mới làm như
   /// trên với hiện vật được chọn.
   void _onScanChanged() {
+    if (_scan.ticketRequired && !_sheetShown && mounted) {
+      _scan.consumeTicketRequired();
+      _showTicketRequiredSheet();
+      return;
+    }
     final artifact = _scan.detected;
     if (artifact == null || _sheetShown || !mounted) return;
     final choices = _scan.detectedChoices;
@@ -103,6 +109,22 @@ class _HomeScreenV2State extends State<HomeScreenV2> {
     if (picked == null || !mounted) return;
     _scan.reportChoice(picked);
     _announce(picked);
+  }
+
+  /// Beacon gần nhất thuộc địa điểm bán vé mà khách chưa có vé — backend
+  /// giấu hiện vật của nó, nên thay vì im lặng thì mời mua vé.
+  Future<void> _showTicketRequiredSheet() async {
+    _sheetShown = true;
+    final buy = await showModalBottomSheet<bool>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (_) => const TicketRequiredSheet(),
+    );
+    _sheetShown = false;
+    if (buy == true && mounted) await openTicketsForLockedBeacon(context);
   }
 
   void _showBeaconSheet(Artifact artifact) {
@@ -235,7 +257,7 @@ class _HomeScreenV2State extends State<HomeScreenV2> {
           _Feature(
             icon: Icons.map_outlined,
             label: context.l10n.navMap,
-            onTap: () => push(const MapScreen()),
+            onTap: () => push(const MapScreen(showTickets: true)),
           ),
           _Feature(
             icon: _scan.isScanning
@@ -273,10 +295,12 @@ class _HomeScreenV2State extends State<HomeScreenV2> {
             label: context.l10n.homeHistory,
             onTap: () => push(const HistoryScreen()),
           ),
+          // Thay ô Góp ý (2026-11-30): góp ý vẫn vào được từ Cài đặt →
+          // "Đánh giá" và trang Trợ giúp.
           _Feature(
-            icon: Icons.rate_review_outlined,
-            label: context.l10n.homeFeedback,
-            onTap: () => push(const FeedbackScreen()),
+            icon: Icons.confirmation_number_outlined,
+            label: context.l10n.ticketTitle,
+            onTap: () => openTickets(context),
           ),
           _Feature(
             icon: Icons.help_outline,
@@ -296,6 +320,7 @@ class _HomeScreenV2State extends State<HomeScreenV2> {
                 showEditProfile: false,
                 linkAbout: true,
                 showAccountCard: false,
+                showTickets: true,
               ),
             ),
           ),

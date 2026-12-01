@@ -1193,4 +1193,109 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get passwordResetDone =>
       'Đã đổi mật khẩu. Hãy đăng nhập bằng mật khẩu mới.';
+
+  @override
+  String get ticketTitle => 'Vé tham quan';
+
+  @override
+  String get ticketNoAreas => 'Chưa có địa điểm nào.';
+
+  @override
+  String get ticketFreeShort => 'Miễn phí';
+
+  @override
+  String get ticketOwnedShort => 'Đã có vé';
+
+  @override
+  String get ticketFreeArea =>
+      'Địa điểm này hiện không bán vé — bạn có thể tham quan miễn phí.';
+
+  @override
+  String ticketPayButton(String price) {
+    return 'Thanh toán $price';
+  }
+
+  @override
+  String get ticketPayHint =>
+      'Bạn sẽ được chuyển sang trang thanh toán Pay2S. Thanh toán xong, quay lại ứng dụng để nhận vé.';
+
+  @override
+  String get ticketWaitingTitle => 'Đang chờ thanh toán';
+
+  @override
+  String get ticketWaitingBody =>
+      'Hoàn tất thanh toán trên trang Pay2S. Vé sẽ được cấp ngay khi hệ thống nhận được tiền.';
+
+  @override
+  String get ticketOpenPayment => 'Mở trang thanh toán';
+
+  @override
+  String get ticketCheckAgain => 'Tôi đã thanh toán — kiểm tra lại';
+
+  @override
+  String get ticketStillPending =>
+      'Chưa nhận được thanh toán. Nếu bạn vừa trả, vui lòng đợi thêm ít phút.';
+
+  @override
+  String get ticketPaidSuccess => 'Thanh toán thành công — vé đã được cấp';
+
+  @override
+  String get ticketOrderCancelled =>
+      'Đơn thanh toán đã bị huỷ. Bạn có thể mua lại.';
+
+  @override
+  String get ticketOrderStuck =>
+      'Không tạo được trang thanh toán cho đơn của bạn và đơn đang bị treo. Vui lòng liên hệ quầy vé để được hỗ trợ.';
+
+  @override
+  String get ticketOpenPayFailed => 'Không mở được trang thanh toán';
+
+  @override
+  String get ticketOwnedTitle => 'Bạn đã có vé';
+
+  @override
+  String get ticketOwnedBody =>
+      'Vé gắn với tài khoản của bạn — chỉ cần đăng nhập ứng dụng khi tham quan.';
+
+  @override
+  String ticketActivatedAt(String date) {
+    return 'Kích hoạt lúc $date';
+  }
+
+  @override
+  String ticketExpiresAt(String date) {
+    return 'Hết hạn lúc $date';
+  }
+
+  @override
+  String get ticketNoExpiry => 'Không có hạn sử dụng';
+
+  @override
+  String get ticketOnlineDisabled =>
+      'Địa điểm chưa mở thanh toán trực tuyến. Vui lòng mua vé tại quầy.';
+
+  @override
+  String get ticketAlreadyOwned => 'Bạn đã có vé cho địa điểm này';
+
+  @override
+  String get ticketNoPackage => 'Địa điểm này hiện không bán vé';
+
+  @override
+  String get ticketGatewayError =>
+      'Cổng thanh toán đang gặp sự cố. Vui lòng thử lại sau.';
+
+  @override
+  String mapBuyTicket(String price) {
+    return 'Mua vé · $price';
+  }
+
+  @override
+  String get ticketRequiredTitle => 'Khu vực này cần vé tham quan';
+
+  @override
+  String get ticketRequiredMessage =>
+      'Bạn đang ở gần một hiện vật của địa điểm có bán vé. Mua vé để nghe thuyết minh và xem thông tin hiện vật khi quét.';
+
+  @override
+  String get ticketRequiredBuy => 'Mua vé';
 }

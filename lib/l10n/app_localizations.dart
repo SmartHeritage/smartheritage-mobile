@@ -2243,7 +2243,7 @@ abstract class AppLocalizations {
   /// No description provided for @ticketPayHint.
   ///
   /// In vi, this message translates to:
-  /// **'Bạn sẽ được chuyển sang trang thanh toán Pay2S. Thanh toán xong, quay lại ứng dụng để nhận vé.'**
+  /// **'Trang thanh toán Pay2S mở ngay trong ứng dụng. Thanh toán xong, vé được cấp tự động.'**
   String get ticketPayHint;
 
   /// No description provided for @ticketWaitingTitle.
@@ -2299,6 +2299,30 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Không mở được trang thanh toán'**
   String get ticketOpenPayFailed;
+
+  /// No description provided for @ticketPayPageTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thanh toán'**
+  String get ticketPayPageTitle;
+
+  /// No description provided for @ticketOpenInBrowser.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở bằng trình duyệt'**
+  String get ticketOpenInBrowser;
+
+  /// No description provided for @ticketPayPageError.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không tải được trang thanh toán.'**
+  String get ticketPayPageError;
+
+  /// No description provided for @ticketOpenBankAppFailed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không mở được ứng dụng ngân hàng. Bạn có thể quét mã QR trên trang bằng ứng dụng ngân hàng.'**
+  String get ticketOpenBankAppFailed;
 
   /// No description provided for @ticketOwnedTitle.
   ///

@@ -1217,7 +1217,7 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get ticketPayHint =>
-      'Bạn sẽ được chuyển sang trang thanh toán Pay2S. Thanh toán xong, quay lại ứng dụng để nhận vé.';
+      'Trang thanh toán Pay2S mở ngay trong ứng dụng. Thanh toán xong, vé được cấp tự động.';
 
   @override
   String get ticketWaitingTitle => 'Đang chờ thanh toán';
@@ -1249,6 +1249,19 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get ticketOpenPayFailed => 'Không mở được trang thanh toán';
+
+  @override
+  String get ticketPayPageTitle => 'Thanh toán';
+
+  @override
+  String get ticketOpenInBrowser => 'Mở bằng trình duyệt';
+
+  @override
+  String get ticketPayPageError => 'Không tải được trang thanh toán.';
+
+  @override
+  String get ticketOpenBankAppFailed =>
+      'Không mở được ứng dụng ngân hàng. Bạn có thể quét mã QR trên trang bằng ứng dụng ngân hàng.';
 
   @override
   String get ticketOwnedTitle => 'Bạn đã có vé';

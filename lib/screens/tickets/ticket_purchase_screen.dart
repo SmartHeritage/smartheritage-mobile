@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -10,13 +11,14 @@ import '../../services/api_client.dart';
 import '../../services/device_id.dart';
 import '../../state/beacon_scan_state.dart';
 import '../../theme/app_theme.dart';
+import 'payment_webview_screen.dart';
 import 'ticket_widgets.dart';
 
 /// Mua vé tham quan một địa điểm qua Pay2S.
 ///
-/// Luồng: tạo đơn (`POST /payments/orders`) → mở trang thanh toán Pay2S bằng
-/// trình duyệt → quay lại app thì hỏi trạng thái đơn mỗi vài giây tới khi
-/// PAID (vé được cấp) hoặc CANCELLED. Backend chỉ biết đơn đã trả khi Pay2S
+/// Luồng: tạo đơn (`POST /payments/orders`) → mở trang thanh toán Pay2S ngay
+/// trong app ([PaymentWebViewScreen]) → hỏi trạng thái đơn mỗi vài giây tới khi
+/// PAID (vé được cấp) hoặc CANCELLED, lúc đó tự đóng trang thanh toán. Backend chỉ biết đơn đã trả khi Pay2S
 /// gọi IPN, nên app không tự coi là đã trả.
 ///
 /// Chỉ dành cho người đã đăng nhập — bên gọi hỏi đăng nhập trước khi mở.
@@ -25,7 +27,12 @@ class TicketPurchaseScreen extends StatefulWidget {
 
   final TourismArea area;
 
-  /// Mở trang thanh toán. Gán được trong test (url_launcher cần plugin thật).
+  /// Mở trang thanh toán trong WebView. Trong `flutter test` không có
+  /// WebView thật nên dùng [openUrl] (gán được) thay thế.
+  @visibleForTesting
+  static bool inAppPayment = !Platform.environment.containsKey('FLUTTER_TEST');
+
+  /// Mở trang thanh toán ra ngoài khi không dùng WebView.
   @visibleForTesting
   static Future<bool> Function(Uri url) openUrl = (url) =>
       launchUrl(url, mode: LaunchMode.externalApplication);
@@ -50,6 +57,9 @@ class _TicketPurchaseScreenState extends State<TicketPurchaseScreen>
   PaymentOrder? _order;
   bool _busy = false;
   Timer? _poll;
+
+  /// Trang thanh toán đang mở — đơn xong thì đóng nó.
+  Route<void>? _paymentRoute;
 
   /// Khoá cho lần mua đang làm. Lỗi mạng thì giữ (bấm lại = cùng đơn), lỗi
   /// máy chủ hoặc đơn bị huỷ thì bỏ để lần sau là một lần mua mới.
@@ -136,13 +146,43 @@ class _TicketPurchaseScreenState extends State<TicketPurchaseScreen>
   }
 
   Future<void> _openPayment(String url) async {
+    final uri = Uri.tryParse(url);
+    if (uri == null) return _showError(context.l10n.ticketOpenPayFailed);
+    if (TicketPurchaseScreen.inAppPayment) {
+      final route = _paymentRoute = MaterialPageRoute<void>(
+        fullscreenDialog: true,
+        builder: (_) => PaymentWebViewScreen(
+          url: uri,
+          merchantOrderId: _order?.merchantOrderId ?? '',
+        ),
+      );
+      await Navigator.of(context).push(route);
+      if (_paymentRoute == route) _paymentRoute = null;
+      // Khách tự đóng trang (hoặc trang tự đóng khi Pay2S chuyển hướng về)
+      // → hỏi ngay, khỏi chờ nhịp kế tiếp.
+      if (mounted && _isWaiting) _checkOrder();
+      return;
+    }
     var opened = false;
     try {
-      opened = await TicketPurchaseScreen.openUrl(Uri.parse(url));
+      opened = await TicketPurchaseScreen.openUrl(uri);
     } catch (_) {
       opened = false;
     }
     if (!opened && mounted) _showError(context.l10n.ticketOpenPayFailed);
+  }
+
+  /// Đơn đã xong (trả hoặc huỷ) mà trang thanh toán còn mở → đóng nó.
+  void _closePayment() {
+    final route = _paymentRoute;
+    _paymentRoute = null;
+    if (route == null || !route.isActive) return;
+    final navigator = Navigator.of(context);
+    if (route.isCurrent) {
+      navigator.pop();
+    } else {
+      navigator.removeRoute(route);
+    }
   }
 
   void _applyOrder(PaymentOrder order) {
@@ -172,6 +212,7 @@ class _TicketPurchaseScreenState extends State<TicketPurchaseScreen>
           setState(() {});
         case PaymentOrderStatus.paid:
           _poll?.cancel();
+          _closePayment();
           _idempotencyKey = null;
           // Beacon của địa điểm này giờ mở — để bộ quét hỏi backend lại.
           BeaconScanController.instance.forgetTicketBeacons();
@@ -183,6 +224,7 @@ class _TicketPurchaseScreenState extends State<TicketPurchaseScreen>
           await _load();
         case PaymentOrderStatus.cancelled:
           _poll?.cancel();
+          _closePayment();
           _idempotencyKey = null;
           setState(() => _order = null);
           _showError(context.l10n.ticketOrderCancelled);

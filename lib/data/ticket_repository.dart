@@ -71,6 +71,7 @@ class PaymentOrder {
     required this.status,
     required this.amount,
     this.packageName = '',
+    this.merchantOrderId = '',
     this.payUrl,
     this.initializationFailed = false,
   });
@@ -85,6 +86,7 @@ class PaymentOrder {
     },
     amount: (json['amount'] as num?)?.toInt() ?? 0,
     packageName: (json['packageName'] as String?) ?? '',
+    merchantOrderId: (json['merchantOrderId'] as String?) ?? '',
     payUrl: _text(json['payUrl']),
     initializationFailed: json['initializationError'] != null,
   );
@@ -94,6 +96,10 @@ class PaymentOrder {
   final PaymentOrderStatus status;
   final int amount;
   final String packageName;
+
+  /// Mã đơn gửi sang Pay2S (`orderId` bên Pay2S) — dùng nhận ra lúc trang
+  /// thanh toán chuyển hướng về sau khi trả.
+  final String merchantOrderId;
 
   /// Link trang thanh toán Pay2S. Null khi Pay2S chưa trả link.
   final String? payUrl;

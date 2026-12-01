@@ -1221,7 +1221,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ticketPayHint =>
-      'You\'ll be taken to the Pay2S payment page. When you\'re done, come back to the app to get your ticket.';
+      'The Pay2S payment page opens right in the app. Your ticket is issued automatically once you pay.';
 
   @override
   String get ticketWaitingTitle => 'Waiting for payment';
@@ -1253,6 +1253,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ticketOpenPayFailed => 'Couldn\'t open the payment page';
+
+  @override
+  String get ticketPayPageTitle => 'Payment';
+
+  @override
+  String get ticketOpenInBrowser => 'Open in browser';
+
+  @override
+  String get ticketPayPageError => 'Couldn\'t load the payment page.';
+
+  @override
+  String get ticketOpenBankAppFailed =>
+      'Couldn\'t open the banking app. You can scan the QR code on the page with your banking app instead.';
 
   @override
   String get ticketOwnedTitle => 'You have a ticket';

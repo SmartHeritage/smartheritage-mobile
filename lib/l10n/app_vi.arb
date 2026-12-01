@@ -544,7 +544,7 @@
       }
     }
   },
-  "ticketPayHint": "Bạn sẽ được chuyển sang trang thanh toán Pay2S. Thanh toán xong, quay lại ứng dụng để nhận vé.",
+  "ticketPayHint": "Trang thanh toán Pay2S mở ngay trong ứng dụng. Thanh toán xong, vé được cấp tự động.",
   "ticketWaitingTitle": "Đang chờ thanh toán",
   "ticketWaitingBody": "Hoàn tất thanh toán trên trang Pay2S. Vé sẽ được cấp ngay khi hệ thống nhận được tiền.",
   "ticketOpenPayment": "Mở trang thanh toán",
@@ -554,6 +554,10 @@
   "ticketOrderCancelled": "Đơn thanh toán đã bị huỷ. Bạn có thể mua lại.",
   "ticketOrderStuck": "Không tạo được trang thanh toán cho đơn của bạn và đơn đang bị treo. Vui lòng liên hệ quầy vé để được hỗ trợ.",
   "ticketOpenPayFailed": "Không mở được trang thanh toán",
+  "ticketPayPageTitle": "Thanh toán",
+  "ticketOpenInBrowser": "Mở bằng trình duyệt",
+  "ticketPayPageError": "Không tải được trang thanh toán.",
+  "ticketOpenBankAppFailed": "Không mở được ứng dụng ngân hàng. Bạn có thể quét mã QR trên trang bằng ứng dụng ngân hàng.",
   "ticketOwnedTitle": "Bạn đã có vé",
   "ticketOwnedBody": "Vé gắn với tài khoản của bạn — chỉ cần đăng nhập ứng dụng khi tham quan.",
   "ticketActivatedAt": "Kích hoạt lúc {date}",

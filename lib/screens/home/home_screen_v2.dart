@@ -20,7 +20,7 @@ import '../favorites/favorites_screen.dart';
 import '../help/help_screen.dart';
 import '../history/history_screen.dart';
 import '../map/map_screen.dart';
-import '../about/about_screen.dart';
+import '../playlist/playlist_screen.dart';
 import '../news/news_detail_screen.dart';
 import '../profile/language_screen.dart';
 import '../profile/profile_screen.dart';
@@ -283,12 +283,13 @@ class _HomeScreenV2State extends State<HomeScreenV2> {
             // trang riêng.
             onTap: () => push(const FavoritesScreen()),
           ),
-          // Thay ô "Đang nghe" (2026-10-21): bài đang phát đã có mini-player
-          // ngay trên thanh điều hướng.
+          // Tab Danh sách nghe nhường chỗ cho Trợ lý ảo (2026-12-01) nên danh
+          // sách nghe mở từ đây; Giới thiệu vẫn mở được từ Cài đặt → "Về ứng
+          // dụng".
           _Feature(
-            icon: Icons.info_outline,
-            label: context.l10n.homeAbout,
-            onTap: () => push(const AboutScreen()),
+            icon: Icons.queue_music_outlined,
+            label: context.l10n.navPlaylist,
+            onTap: () => push(const PlaylistScreen()),
           ),
           _Feature(
             icon: Icons.history,

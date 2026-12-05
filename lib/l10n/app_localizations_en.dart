@@ -1315,4 +1315,134 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ticketRequiredBuy => 'Buy ticket';
+
+  @override
+  String get chatTitle => 'Virtual guide';
+
+  @override
+  String get chatOpen => 'Ask the virtual guide';
+
+  @override
+  String get chatSubtitle => 'Answers from the museum\'s own information';
+
+  @override
+  String chatAboutArtifact(String name) {
+    return 'Asking about $name';
+  }
+
+  @override
+  String get chatDefaultGreeting => 'Hello! How can I help with your visit?';
+
+  @override
+  String get chatInputHint => 'Type a question…';
+
+  @override
+  String get chatSend => 'Send';
+
+  @override
+  String get chatStop => 'Stop answering';
+
+  @override
+  String get chatTyping => 'The guide is answering';
+
+  @override
+  String get chatNewConversation => 'New conversation';
+
+  @override
+  String get chatHistory => 'Chat history';
+
+  @override
+  String get chatHistoryEmpty => 'You have no conversations yet.';
+
+  @override
+  String get chatUntitled => 'Conversation';
+
+  @override
+  String get chatDeleteConfirm =>
+      'Delete this conversation? You won\'t be able to see it again.';
+
+  @override
+  String get chatLoadFailed => 'Couldn\'t load the conversation.';
+
+  @override
+  String get chatUnavailable =>
+      'The virtual guide is taking a break. Please come back later.';
+
+  @override
+  String get chatQuotaExceeded =>
+      'You\'ve asked a lot of questions in a row. Please try again in a few minutes.';
+
+  @override
+  String get chatBudgetExhausted =>
+      'The virtual guide has used up today\'s answers. Please come back tomorrow.';
+
+  @override
+  String get chatAnswerRunning =>
+      'The guide is still answering your last question, please wait.';
+
+  @override
+  String get chatAnswerFailed => 'The answer was interrupted.';
+
+  @override
+  String get chatAskAgain => 'Ask again';
+
+  @override
+  String get chatStopped => 'Stopped';
+
+  @override
+  String get chatSources => 'Sources';
+
+  @override
+  String get chatHelpful => 'Helpful';
+
+  @override
+  String get chatNotHelpful => 'Not helpful';
+
+  @override
+  String get chatSourceArtifact => 'Exhibit';
+
+  @override
+  String get chatSourceAttraction => 'Area';
+
+  @override
+  String get chatSourceArea => 'Place';
+
+  @override
+  String get chatSourceBlog => 'Article';
+
+  @override
+  String get chatSourceFaq => 'FAQ';
+
+  @override
+  String get chatSourceDocument => 'Document';
+
+  @override
+  String get chatOpenArtifact => 'View exhibit';
+
+  @override
+  String get chatOpenNews => 'Read article';
+
+  @override
+  String get chatSuggestHours => 'What are the opening hours?';
+
+  @override
+  String get chatSuggestHighlights => 'Which exhibits are highlights?';
+
+  @override
+  String get chatSuggestTicket => 'How much is a ticket?';
+
+  @override
+  String get chatSuggestArtifactHistory =>
+      'What is the history of this exhibit?';
+
+  @override
+  String get chatSuggestArtifactFact =>
+      'Tell me something interesting about this exhibit';
+
+  @override
+  String get chatLoginTitle => 'Sign in to ask the virtual guide';
+
+  @override
+  String get chatLoginMessage =>
+      'The guide answers questions about the exhibits, areas and places you visit.';
 }

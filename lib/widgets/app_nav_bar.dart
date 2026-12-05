@@ -7,14 +7,18 @@ import '../theme/app_theme.dart';
 
 class AppNavItem {
   const AppNavItem({
-    required this.icon,
-    required this.selectedIcon,
+    this.icon,
+    this.selectedIcon,
+    this.iconBuilder,
     required this.label,
     this.badgeCount = 0,
-  });
+  }) : assert(iconBuilder != null || (icon != null && selectedIcon != null));
 
-  final IconData icon;
-  final IconData selectedIcon;
+  final IconData? icon;
+  final IconData? selectedIcon;
+
+  /// Icon tự vẽ (vd. icon trợ lý ảo) thay cho cặp [icon]/[selectedIcon].
+  final Widget Function(bool selected, Color color, double size)? iconBuilder;
 
   /// Tên tab — không hiện chữ trên thanh, chỉ dùng cho trình đọc màn hình.
   final String label;
@@ -302,11 +306,13 @@ class _NavButton extends StatelessWidget {
               isLabelVisible: item.badgeCount > 0,
               backgroundColor: AppColors.danger,
               label: Text(item.badgeCount > 9 ? '9+' : '${item.badgeCount}'),
-              child: Icon(
-                isSelected ? item.selectedIcon : item.icon,
-                size: 30,
-                color: color,
-              ),
+              child:
+                  item.iconBuilder?.call(isSelected, color, 30) ??
+                  Icon(
+                    isSelected ? item.selectedIcon : item.icon,
+                    size: 30,
+                    color: color,
+                  ),
             ),
           ),
         ),

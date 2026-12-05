@@ -133,6 +133,60 @@ class ApiClient {
     return _decode(response);
   }
 
+  /// POST trả Server-Sent Events (`/chat/messages`): trả luồng byte của body
+  /// khi server đã nhận câu hỏi. Bị từ chối trước khi stream thì backend trả
+  /// JSON thường → [ApiException] như mọi route khác.
+  ///
+  /// Chỉ chờ [AppConfig.requestTimeout] tới lúc có header; phần thân không
+  /// giới hạn thời gian vì câu trả lời có thể chạy lâu (server ping mỗi 15 s).
+  /// [abort] hoàn thành thì cắt kết nối (nút Dừng) — luồng ném
+  /// [http.RequestAbortedException], bên gọi tự bắt.
+  Future<Stream<List<int>>> postEventStream(
+    String path, {
+    required Object body,
+    Future<void>? abort,
+    bool allowRefresh = true,
+  }) async {
+    final request = http.AbortableRequest(
+      'POST',
+      Uri.parse('$baseUrl$path'),
+      abortTrigger: abort,
+    )
+      ..headers['accept'] = 'text/event-stream'
+      ..headers['content-type'] = 'application/json'
+      ..body = jsonEncode(body);
+    final token = TokenStore.instance.accessToken;
+    if (token != null) request.headers['authorization'] = 'Bearer $token';
+
+    http.StreamedResponse streamed;
+    try {
+      streamed = await _http.send(request).timeout(AppConfig.requestTimeout);
+    } on http.RequestAbortedException {
+      rethrow;
+    } on TimeoutException {
+      throw ApiException(appStrings.serverTimeout, isNetwork: true);
+    } on SocketException {
+      throw ApiException(appStrings.serverUnreachable, isNetwork: true);
+    } on http.ClientException {
+      throw ApiException(appStrings.serverUnreachable, isNetwork: true);
+    }
+
+    final status = streamed.statusCode;
+    if (status == 401 && allowRefresh && TokenStore.instance.hasSession) {
+      await streamed.stream.drain<void>();
+      if (await _refreshSession()) {
+        return postEventStream(path,
+            body: body, abort: abort, allowRefresh: false);
+      }
+      throw ApiException(_genericError(status), statusCode: status);
+    }
+    if (status >= 300) {
+      _decode(await http.Response.fromStream(streamed));
+      throw ApiException(_genericError(status), statusCode: status);
+    }
+    return streamed.stream;
+  }
+
   dynamic _decode(http.Response response) {
     final body = response.body;
     final status = response.statusCode;

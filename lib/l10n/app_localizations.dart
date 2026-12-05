@@ -2773,6 +2773,246 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Mở khoá gói đầy đủ của địa điểm này để xem đường đi tới hiện vật trên sơ đồ.'**
   String get indoorNavLockMessage;
+
+  /// No description provided for @chatTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trợ lý ảo'**
+  String get chatTitle;
+
+  /// No description provided for @chatOpen.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hỏi trợ lý ảo'**
+  String get chatOpen;
+
+  /// No description provided for @chatSubtitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trả lời từ thông tin của bảo tàng'**
+  String get chatSubtitle;
+
+  /// No description provided for @chatAboutArtifact.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang hỏi về {name}'**
+  String chatAboutArtifact(String name);
+
+  /// No description provided for @chatDefaultGreeting.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xin chào! Tôi có thể giúp gì cho chuyến tham quan của bạn?'**
+  String get chatDefaultGreeting;
+
+  /// No description provided for @chatInputHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập câu hỏi…'**
+  String get chatInputHint;
+
+  /// No description provided for @chatSend.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gửi'**
+  String get chatSend;
+
+  /// No description provided for @chatStop.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dừng trả lời'**
+  String get chatStop;
+
+  /// No description provided for @chatTyping.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trợ lý đang trả lời'**
+  String get chatTyping;
+
+  /// No description provided for @chatNewConversation.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cuộc trò chuyện mới'**
+  String get chatNewConversation;
+
+  /// No description provided for @chatHistory.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lịch sử trò chuyện'**
+  String get chatHistory;
+
+  /// No description provided for @chatHistoryEmpty.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn chưa có cuộc trò chuyện nào.'**
+  String get chatHistoryEmpty;
+
+  /// No description provided for @chatUntitled.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cuộc trò chuyện'**
+  String get chatUntitled;
+
+  /// No description provided for @chatDeleteConfirm.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá cuộc trò chuyện này? Bạn sẽ không xem lại được.'**
+  String get chatDeleteConfirm;
+
+  /// No description provided for @chatLoadFailed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không tải được cuộc trò chuyện.'**
+  String get chatLoadFailed;
+
+  /// No description provided for @chatUnavailable.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trợ lý ảo đang tạm nghỉ. Vui lòng quay lại sau.'**
+  String get chatUnavailable;
+
+  /// No description provided for @chatQuotaExceeded.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn đã hỏi nhiều câu liên tiếp. Vui lòng thử lại sau ít phút.'**
+  String get chatQuotaExceeded;
+
+  /// No description provided for @chatBudgetExhausted.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trợ lý ảo đã hết lượt trả lời hôm nay. Vui lòng quay lại vào ngày mai.'**
+  String get chatBudgetExhausted;
+
+  /// No description provided for @chatAnswerRunning.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trợ lý đang trả lời câu trước, vui lòng đợi.'**
+  String get chatAnswerRunning;
+
+  /// No description provided for @chatAnswerFailed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Câu trả lời bị gián đoạn.'**
+  String get chatAnswerFailed;
+
+  /// No description provided for @chatAskAgain.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hỏi lại'**
+  String get chatAskAgain;
+
+  /// No description provided for @chatStopped.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã dừng'**
+  String get chatStopped;
+
+  /// No description provided for @chatSources.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nguồn'**
+  String get chatSources;
+
+  /// No description provided for @chatHelpful.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hữu ích'**
+  String get chatHelpful;
+
+  /// No description provided for @chatNotHelpful.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa hữu ích'**
+  String get chatNotHelpful;
+
+  /// No description provided for @chatSourceArtifact.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hiện vật'**
+  String get chatSourceArtifact;
+
+  /// No description provided for @chatSourceAttraction.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khu vực'**
+  String get chatSourceAttraction;
+
+  /// No description provided for @chatSourceArea.
+  ///
+  /// In vi, this message translates to:
+  /// **'Địa điểm'**
+  String get chatSourceArea;
+
+  /// No description provided for @chatSourceBlog.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bài viết'**
+  String get chatSourceBlog;
+
+  /// No description provided for @chatSourceFaq.
+  ///
+  /// In vi, this message translates to:
+  /// **'Câu hỏi thường gặp'**
+  String get chatSourceFaq;
+
+  /// No description provided for @chatSourceDocument.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tài liệu'**
+  String get chatSourceDocument;
+
+  /// No description provided for @chatOpenArtifact.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem hiện vật'**
+  String get chatOpenArtifact;
+
+  /// No description provided for @chatOpenNews.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đọc bài viết'**
+  String get chatOpenNews;
+
+  /// No description provided for @chatSuggestHours.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giờ mở cửa thế nào?'**
+  String get chatSuggestHours;
+
+  /// No description provided for @chatSuggestHighlights.
+  ///
+  /// In vi, this message translates to:
+  /// **'Có hiện vật nào nổi bật?'**
+  String get chatSuggestHighlights;
+
+  /// No description provided for @chatSuggestTicket.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vé tham quan giá bao nhiêu?'**
+  String get chatSuggestTicket;
+
+  /// No description provided for @chatSuggestArtifactHistory.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hiện vật này có lịch sử ra sao?'**
+  String get chatSuggestArtifactHistory;
+
+  /// No description provided for @chatSuggestArtifactFact.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kể tôi nghe một điều thú vị về hiện vật này'**
+  String get chatSuggestArtifactFact;
+
+  /// No description provided for @chatLoginTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đăng nhập để hỏi trợ lý ảo'**
+  String get chatLoginTitle;
+
+  /// No description provided for @chatLoginMessage.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trợ lý trả lời câu hỏi về hiện vật, khu vực và địa điểm bạn tham quan.'**
+  String get chatLoginMessage;
 }
 
 class _AppLocalizationsDelegate

@@ -12,8 +12,10 @@ import '../state/visit_history_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_sidebar.dart';
 import '../widgets/app_nav_bar.dart';
+import '../widgets/assistant_icon.dart';
 import '../widgets/mini_player_bar.dart';
 import '../widgets/scan_choice_sheet.dart';
+import 'chat/chat_screen.dart';
 import 'favorites/favorites_screen.dart';
 import 'home/home_screen.dart';
 import 'home/home_screen_v2.dart';
@@ -164,7 +166,9 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     final screens = <Widget>[
       for (final (i, screen) in <Widget>[
         _useHomeV2 ? const HomeScreenV2() : const HomeScreen(),
-        const PlaylistScreen(),
+        // V2 thay tab Danh sách nghe bằng Trợ lý ảo (2026-12-01); Danh sách
+        // nghe mở từ ô trong lưới trang chủ. V1 giữ nguyên.
+        _useHomeV2 ? const ChatScreen(embedded: true) : const PlaylistScreen(),
         // V2 thay tab Yêu thích bằng Thông báo (2026-10-21); Yêu thích vẫn mở
         // từ ô trong lưới trang chủ. V1 giữ nguyên.
         _useHomeV2 ? const NewsInboxScreen() : const FavoritesScreen(),
@@ -206,7 +210,7 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
             AppNavBar(
               currentIndex: _index,
               onTap: openTab,
-              // Nút quét giữa Danh sách nghe và Yêu thích: to và trồi lên khỏi thanh; khi
+              // Nút quét giữa tab thứ hai và thứ ba: to và trồi lên khỏi thanh; khi
               // mini-player hiện ngay trên thanh thì thu nhỏ vào trong, khỏi đè nó.
               raiseCenter: !MiniPlayerBar.isShown(
                 AudioPlayerController.instance,
@@ -229,13 +233,21 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
                         selectedIcon: Icons.explore,
                         label: context.l10n.navExplore,
                       ),
-                // Thay tab Bản đồ (2026-10-21); bản đồ mở từ ô Bản đồ ở
-                // trang chủ V2.
-                AppNavItem(
-                  icon: Icons.queue_music_outlined,
-                  selectedIcon: Icons.queue_music,
-                  label: context.l10n.navPlaylist,
-                ),
+                // V1: thay tab Bản đồ (2026-10-21). V2: Trợ lý ảo (2026-12-01).
+                _useHomeV2
+                    ? AppNavItem(
+                        iconBuilder: (selected, color, size) => AssistantIcon(
+                          size: size,
+                          color: color,
+                          filled: selected,
+                        ),
+                        label: context.l10n.chatTitle,
+                      )
+                    : AppNavItem(
+                        icon: Icons.queue_music_outlined,
+                        selectedIcon: Icons.queue_music,
+                        label: context.l10n.navPlaylist,
+                      ),
                 _useHomeV2
                     ? AppNavItem(
                         icon: Icons.notifications_none_rounded,

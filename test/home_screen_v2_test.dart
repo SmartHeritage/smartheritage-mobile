@@ -28,7 +28,7 @@ void main() {
         'Bản đồ',
         'Quét beacon',
         'Yêu thích',
-        'Giới thiệu',
+        'Danh sách nghe',
         'Lịch sử',
         'Mở khoá đầy đủ',
         'Trợ giúp',
@@ -81,7 +81,7 @@ void main() {
     ));
     await tester.pump(const Duration(milliseconds: 300));
 
-    // Tab thứ hai/thứ ba giờ là Danh sách nghe và Thông báo.
+    // Tab thứ hai/thứ ba giờ là Trợ lý ảo và Thông báo.
     await tester.tap(find.text('Yêu thích'));
     await tester.pumpAndSettle();
     expect(find.byType(FavoritesScreen), findsOneWidget);
@@ -126,14 +126,14 @@ void main() {
         .scale;
 
     final gesture = await tester.startGesture(
-      tester.getCenter(find.text('Giới thiệu')),
+      tester.getCenter(find.text('Danh sách nghe')),
     );
     await tester.pump(const Duration(milliseconds: 200));
-    expect(scaleOf('Giới thiệu'), 0.9);
+    expect(scaleOf('Danh sách nghe'), 0.9);
 
     await gesture.up();
     await tester.pump();
-    expect(scaleOf('Giới thiệu'), 1);
+    expect(scaleOf('Danh sách nghe'), 1);
     expect(haptics, ['HapticFeedbackType.lightImpact']);
     await tester.pumpAndSettle();
 

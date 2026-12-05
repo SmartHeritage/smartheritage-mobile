@@ -732,5 +732,52 @@
   "directionsEmpty": "Chưa có hiện vật nào có vị trí để chỉ đường.",
   "directionsNoResults": "Không tìm thấy hiện vật phù hợp.",
   "indoorNavLockTitle": "Chỉ đường cần gói đầy đủ",
-  "indoorNavLockMessage": "Mở khoá gói đầy đủ của địa điểm này để xem đường đi tới hiện vật trên sơ đồ."
+  "indoorNavLockMessage": "Mở khoá gói đầy đủ của địa điểm này để xem đường đi tới hiện vật trên sơ đồ.",
+  "chatTitle": "Trợ lý ảo",
+  "chatOpen": "Hỏi trợ lý ảo",
+  "chatSubtitle": "Trả lời từ thông tin của bảo tàng",
+  "chatAboutArtifact": "Đang hỏi về {name}",
+  "@chatAboutArtifact": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatDefaultGreeting": "Xin chào! Tôi có thể giúp gì cho chuyến tham quan của bạn?",
+  "chatInputHint": "Nhập câu hỏi…",
+  "chatSend": "Gửi",
+  "chatStop": "Dừng trả lời",
+  "chatTyping": "Trợ lý đang trả lời",
+  "chatNewConversation": "Cuộc trò chuyện mới",
+  "chatHistory": "Lịch sử trò chuyện",
+  "chatHistoryEmpty": "Bạn chưa có cuộc trò chuyện nào.",
+  "chatUntitled": "Cuộc trò chuyện",
+  "chatDeleteConfirm": "Xoá cuộc trò chuyện này? Bạn sẽ không xem lại được.",
+  "chatLoadFailed": "Không tải được cuộc trò chuyện.",
+  "chatUnavailable": "Trợ lý ảo đang tạm nghỉ. Vui lòng quay lại sau.",
+  "chatQuotaExceeded": "Bạn đã hỏi nhiều câu liên tiếp. Vui lòng thử lại sau ít phút.",
+  "chatBudgetExhausted": "Trợ lý ảo đã hết lượt trả lời hôm nay. Vui lòng quay lại vào ngày mai.",
+  "chatAnswerRunning": "Trợ lý đang trả lời câu trước, vui lòng đợi.",
+  "chatAnswerFailed": "Câu trả lời bị gián đoạn.",
+  "chatAskAgain": "Hỏi lại",
+  "chatStopped": "Đã dừng",
+  "chatSources": "Nguồn",
+  "chatHelpful": "Hữu ích",
+  "chatNotHelpful": "Chưa hữu ích",
+  "chatSourceArtifact": "Hiện vật",
+  "chatSourceAttraction": "Khu vực",
+  "chatSourceArea": "Địa điểm",
+  "chatSourceBlog": "Bài viết",
+  "chatSourceFaq": "Câu hỏi thường gặp",
+  "chatSourceDocument": "Tài liệu",
+  "chatOpenArtifact": "Xem hiện vật",
+  "chatOpenNews": "Đọc bài viết",
+  "chatSuggestHours": "Giờ mở cửa thế nào?",
+  "chatSuggestHighlights": "Có hiện vật nào nổi bật?",
+  "chatSuggestTicket": "Vé tham quan giá bao nhiêu?",
+  "chatSuggestArtifactHistory": "Hiện vật này có lịch sử ra sao?",
+  "chatSuggestArtifactFact": "Kể tôi nghe một điều thú vị về hiện vật này",
+  "chatLoginTitle": "Đăng nhập để hỏi trợ lý ảo",
+  "chatLoginMessage": "Trợ lý trả lời câu hỏi về hiện vật, khu vực và địa điểm bạn tham quan."
 }

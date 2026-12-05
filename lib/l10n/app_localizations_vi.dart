@@ -1540,4 +1540,134 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get indoorNavLockMessage =>
       'Mở khoá gói đầy đủ của địa điểm này để xem đường đi tới hiện vật trên sơ đồ.';
+
+  @override
+  String get chatTitle => 'Trợ lý ảo';
+
+  @override
+  String get chatOpen => 'Hỏi trợ lý ảo';
+
+  @override
+  String get chatSubtitle => 'Trả lời từ thông tin của bảo tàng';
+
+  @override
+  String chatAboutArtifact(String name) {
+    return 'Đang hỏi về $name';
+  }
+
+  @override
+  String get chatDefaultGreeting =>
+      'Xin chào! Tôi có thể giúp gì cho chuyến tham quan của bạn?';
+
+  @override
+  String get chatInputHint => 'Nhập câu hỏi…';
+
+  @override
+  String get chatSend => 'Gửi';
+
+  @override
+  String get chatStop => 'Dừng trả lời';
+
+  @override
+  String get chatTyping => 'Trợ lý đang trả lời';
+
+  @override
+  String get chatNewConversation => 'Cuộc trò chuyện mới';
+
+  @override
+  String get chatHistory => 'Lịch sử trò chuyện';
+
+  @override
+  String get chatHistoryEmpty => 'Bạn chưa có cuộc trò chuyện nào.';
+
+  @override
+  String get chatUntitled => 'Cuộc trò chuyện';
+
+  @override
+  String get chatDeleteConfirm =>
+      'Xoá cuộc trò chuyện này? Bạn sẽ không xem lại được.';
+
+  @override
+  String get chatLoadFailed => 'Không tải được cuộc trò chuyện.';
+
+  @override
+  String get chatUnavailable =>
+      'Trợ lý ảo đang tạm nghỉ. Vui lòng quay lại sau.';
+
+  @override
+  String get chatQuotaExceeded =>
+      'Bạn đã hỏi nhiều câu liên tiếp. Vui lòng thử lại sau ít phút.';
+
+  @override
+  String get chatBudgetExhausted =>
+      'Trợ lý ảo đã hết lượt trả lời hôm nay. Vui lòng quay lại vào ngày mai.';
+
+  @override
+  String get chatAnswerRunning =>
+      'Trợ lý đang trả lời câu trước, vui lòng đợi.';
+
+  @override
+  String get chatAnswerFailed => 'Câu trả lời bị gián đoạn.';
+
+  @override
+  String get chatAskAgain => 'Hỏi lại';
+
+  @override
+  String get chatStopped => 'Đã dừng';
+
+  @override
+  String get chatSources => 'Nguồn';
+
+  @override
+  String get chatHelpful => 'Hữu ích';
+
+  @override
+  String get chatNotHelpful => 'Chưa hữu ích';
+
+  @override
+  String get chatSourceArtifact => 'Hiện vật';
+
+  @override
+  String get chatSourceAttraction => 'Khu vực';
+
+  @override
+  String get chatSourceArea => 'Địa điểm';
+
+  @override
+  String get chatSourceBlog => 'Bài viết';
+
+  @override
+  String get chatSourceFaq => 'Câu hỏi thường gặp';
+
+  @override
+  String get chatSourceDocument => 'Tài liệu';
+
+  @override
+  String get chatOpenArtifact => 'Xem hiện vật';
+
+  @override
+  String get chatOpenNews => 'Đọc bài viết';
+
+  @override
+  String get chatSuggestHours => 'Giờ mở cửa thế nào?';
+
+  @override
+  String get chatSuggestHighlights => 'Có hiện vật nào nổi bật?';
+
+  @override
+  String get chatSuggestTicket => 'Vé tham quan giá bao nhiêu?';
+
+  @override
+  String get chatSuggestArtifactHistory => 'Hiện vật này có lịch sử ra sao?';
+
+  @override
+  String get chatSuggestArtifactFact =>
+      'Kể tôi nghe một điều thú vị về hiện vật này';
+
+  @override
+  String get chatLoginTitle => 'Đăng nhập để hỏi trợ lý ảo';
+
+  @override
+  String get chatLoginMessage =>
+      'Trợ lý trả lời câu hỏi về hiện vật, khu vực và địa điểm bạn tham quan.';
 }

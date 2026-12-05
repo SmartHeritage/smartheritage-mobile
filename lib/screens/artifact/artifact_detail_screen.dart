@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../config.dart';
 import '../../data/artifact_repository.dart';
 import '../../data/mock_data.dart';
 import '../../l10n/l10n.dart';
@@ -9,9 +10,11 @@ import '../../state/auth_state.dart';
 import '../../state/language_state.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/artifact_widgets.dart';
+import '../../widgets/assistant_icon.dart';
 import '../../widgets/nested_tab_scroll.dart';
 import '../../widgets/rich_text_content.dart';
 import '../audio/audio_player_screen.dart';
+import '../chat/chat_screen.dart';
 import '../feedback/feedback_screen.dart';
 import '../profile/language_screen.dart';
 
@@ -50,6 +53,10 @@ class ArtifactDetailScreen extends StatefulWidget {
 
   final Artifact artifact;
   final int initialTabIndex;
+
+  /// Nút hỏi trợ lý ảo về hiện vật — chỉ bản V2 ([AppConfig.homeV2], mặc định
+  /// bật). Gán được trong widget test.
+  static bool showChat = AppConfig.homeV2;
 
   @override
   State<ArtifactDetailScreen> createState() => _ArtifactDetailScreenState();
@@ -119,6 +126,19 @@ class _ArtifactDetailScreenState extends State<ArtifactDetailScreen>
                 onTap: () => Navigator.of(context).pop(),
               ),
               actions: [
+                if (ArtifactDetailScreen.showChat)
+                  Container(
+                    margin: const EdgeInsets.only(right: 8),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.9),
+                      shape: BoxShape.circle,
+                    ),
+                    child: IconButton(
+                      tooltip: context.l10n.chatOpen,
+                      icon: const AssistantIcon(color: AppColors.primary),
+                      onPressed: () => openChat(context, artifact: artifact),
+                    ),
+                  ),
                 Container(
                   margin: const EdgeInsets.only(right: 12),
                   decoration: BoxDecoration(

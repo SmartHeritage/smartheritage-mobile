@@ -5,6 +5,8 @@
     "description": "Tên app"
   },
   "navScan": "Quét mã QR hoặc beacon",
+  "navBeaconScanOn": "Đang quét beacon — chạm để tắt",
+  "navBeaconScanOff": "Quét beacon — đang tắt",
   "navHome": "Trang chủ",
   "navExplore": "Khám phá",
   "navMap": "Bản đồ",

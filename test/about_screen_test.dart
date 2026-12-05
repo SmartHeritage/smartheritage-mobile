@@ -7,6 +7,23 @@ import 'package:smartheritage/screens/home/home_screen_v2.dart';
 import 'package:smartheritage/theme/app_theme.dart';
 
 void main() {
+  testWidgets('ô Giới thiệu ở lưới trang chủ mở trang Giới thiệu',
+      (tester) async {
+    tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+    tester.view.devicePixelRatio = 3.0;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(MaterialApp(
+      theme: AppTheme.light,
+      home: const Scaffold(body: HomeScreenV2()),
+    ));
+    await tester.pump(const Duration(milliseconds: 300));
+    // Ô Giới thiệu trở lại lưới ở chỗ Danh sách nghe (2026-12-01).
+    await tester.tap(find.text('Giới thiệu'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AboutScreen), findsOneWidget);
+  });
+
   testWidgets('vẫn mở được Giới thiệu từ Cài đặt → Về ứng dụng',
       (tester) async {
     tester.view.physicalSize = const Size(390 * 3, 844 * 3);

@@ -15,6 +15,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navScan => 'Scan a QR code or beacon';
 
   @override
+  String get navBeaconScanOn => 'Scanning for beacons — tap to stop';
+
+  @override
+  String get navBeaconScanOff => 'Beacon scan — off';
+
+  @override
   String get navHome => 'Home';
 
   @override

@@ -23,6 +23,7 @@ import 'notification/news_inbox_screen.dart';
 import 'playlist/playlist_screen.dart';
 import 'profile/account_info_screen.dart';
 import 'profile/profile_screen.dart';
+import 'scan/beacon_scan_screen.dart';
 
 /// Khung chính của app với thanh điều hướng dưới cùng.
 class MainShell extends StatefulWidget {
@@ -151,6 +152,22 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   /// [MainShell.homeV2].
   bool get _useHomeV2 => widget.homeV2;
 
+  /// Vòng tròn của nút Bluetooth giữa thanh — trang quét nở ra từ đây.
+  final _beaconButtonKey = GlobalKey(debugLabel: 'beacon-nav-button');
+
+  AppNavCenterButton _beaconButton(BuildContext context) {
+    final scanning = BeaconScanController.instance.isScanning;
+    return AppNavCenterButton(
+      icon: scanning ? Icons.bluetooth_searching : Icons.bluetooth,
+      label: scanning
+          ? context.l10n.navBeaconScanOn
+          : context.l10n.navBeaconScanOff,
+      active: scanning,
+      anchorKey: _beaconButtonKey,
+      onTap: () => tapBeaconNavButton(context, anchor: _beaconButtonKey),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     void openTab(int i) {
@@ -202,6 +219,8 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
           AudioPlayerController.instance,
           // Chấm số bài chưa đọc trên tab Thông báo.
           if (_useHomeV2) NewsInboxController.instance,
+          // Nút Bluetooth giữa thanh đổi màu + sóng lan theo trạng thái quét.
+          if (_useHomeV2) BeaconScanController.instance,
         ]),
         builder: (context, _) => Column(
           mainAxisSize: MainAxisSize.min,
@@ -215,11 +234,17 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
               raiseCenter: !MiniPlayerBar.isShown(
                 AudioPlayerController.instance,
               ),
-              centerButton: AppNavCenterButton(
-                icon: Icons.qr_code_scanner,
-                label: context.l10n.navScan,
-                onTap: () => showScanChoiceSheet(context),
-              ),
+              // V2 (2026-12-01): bỏ quét QR, nút giữa chỉ còn quét beacon — đang
+              // tắt thì mở thẳng trang quét (trang nở ra từ nút), đang quét thì
+              // tắt ngay tại chỗ. Đang quét thì nút màu nhấn có sóng lan, tắt
+              // thì xám. V1 giữ bảng chọn QR/beacon.
+              centerButton: _useHomeV2
+                  ? _beaconButton(context)
+                  : AppNavCenterButton(
+                      icon: Icons.qr_code_scanner,
+                      label: context.l10n.navScan,
+                      onTap: () => showScanChoiceSheet(context),
+                    ),
               items: [
                 // V2 có tiêu đề "Trang chủ" nên tab đầu gọi đúng tên đó.
                 _useHomeV2

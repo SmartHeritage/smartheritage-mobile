@@ -16,6 +16,7 @@ import '../../widgets/artifact_widgets.dart';
 import '../../widgets/beacon_choice_sheet.dart';
 import '../../widgets/catalog_status_view.dart';
 import '../../widgets/ticket_required_sheet.dart';
+import '../about/about_screen.dart';
 import '../artifact/artifact_detail_screen.dart';
 import '../favorites/favorites_screen.dart';
 import '../help/help_screen.dart';
@@ -25,7 +26,6 @@ import '../playlist/playlist_screen.dart';
 import '../news/news_detail_screen.dart';
 import '../profile/language_screen.dart';
 import '../profile/profile_screen.dart';
-import '../scan/beacon_scan_screen.dart';
 import '../navigation/directions_screen.dart';
 import '../tickets/tickets_screen.dart';
 import 'home_screen.dart' show BeaconDetectedSheet;
@@ -357,94 +357,79 @@ class _HomeScreenV2State extends State<HomeScreenV2> {
     void push(Widget screen) =>
         Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
 
-    return ListenableBuilder(
-      listenable: _scan,
-      builder: (context, _) {
-        final items = <_Feature>[
-          _Feature(
-            icon: Icons.map_outlined,
-            label: context.l10n.navMap,
-            onTap: () => push(const MapScreen(showTickets: true)),
+    final items = <_Feature>[
+      _Feature(
+        icon: Icons.map_outlined,
+        label: context.l10n.navMap,
+        onTap: () => push(const MapScreen(showTickets: true)),
+      ),
+      // Thay ô "Quét beacon" (2026-12-01): quét beacon giờ là nút Bluetooth
+      // giữa thanh điều hướng. Tab Danh sách nghe nhường chỗ cho Trợ lý ảo
+      // nên danh sách nghe mở từ đây.
+      _Feature(
+        icon: Icons.queue_music_outlined,
+        label: context.l10n.navPlaylist,
+        onTap: () => push(const PlaylistScreen()),
+      ),
+      _Feature(
+        icon: Icons.favorite_border,
+        label: context.l10n.navFavorites,
+        // Tab thứ ba giờ là Thông báo (2026-10-21) → Yêu thích mở thành
+        // trang riêng.
+        onTap: () => push(const FavoritesScreen()),
+      ),
+      // Giới thiệu trở lại lưới (2026-12-01) ở chỗ Danh sách nghe vừa
+      // rời đi; vẫn mở được từ Cài đặt → "Về ứng dụng".
+      _Feature(
+        icon: Icons.info_outline,
+        label: context.l10n.homeAbout,
+        onTap: () => push(const AboutScreen()),
+      ),
+      _Feature(
+        icon: Icons.history,
+        label: context.l10n.homeHistory,
+        onTap: () => push(const HistoryScreen()),
+      ),
+      // Thay ô Góp ý (2026-11-30): góp ý vẫn vào được từ Cài đặt →
+      // "Đánh giá" và trang Trợ giúp.
+      _Feature(
+        icon: Icons.confirmation_number_outlined,
+        label: context.l10n.ticketTitle,
+        onTap: () => openTickets(context),
+      ),
+      _Feature(
+        icon: Icons.help_outline,
+        label: context.l10n.homeHelp,
+        onTap: () => push(const HelpScreen()),
+      ),
+      // Thay ô Tài khoản (2026-10-21): tab Tài khoản giờ chỉ xem thông
+      // tin, các thiết lập (sửa thông tin, ngôn ngữ, quét, đăng xuất…)
+      // nằm ở trang cá nhân cũ mở từ đây. Khách vẫn vào được — trang tự
+      // hiện thẻ mời đăng nhập.
+      _Feature(
+        icon: Icons.settings_outlined,
+        label: context.l10n.settingsTitle,
+        onTap: () => push(
+          ProfileScreen(
+            title: context.l10n.settingsTitle,
+            showEditProfile: false,
+            linkAbout: true,
+            showAccountCard: false,
+            showTickets: true,
           ),
-          _Feature(
-            icon: _scan.isScanning
-                ? Icons.bluetooth_searching
-                : Icons.bluetooth,
-            label: _scan.isScanning
-                ? context.l10n.homeScanning
-                : context.l10n.scanBeaconTitle,
-            active: _scan.isScanning,
-            // Sang trang quét riêng (nút Bluetooth lớn), giống lựa chọn
-            // "Quét beacon" ở nút quét giữa thanh điều hướng.
-            // Quét beacon phải đăng nhập — hỏi trước khi sang trang quét.
-            onTap: () async {
-              if (await AuthController.ensureLoggedIn(context)) {
-                push(const BeaconScanScreen());
-              }
-            },
-          ),
-          _Feature(
-            icon: Icons.favorite_border,
-            label: context.l10n.navFavorites,
-            // Tab thứ ba giờ là Thông báo (2026-10-21) → Yêu thích mở thành
-            // trang riêng.
-            onTap: () => push(const FavoritesScreen()),
-          ),
-          // Tab Danh sách nghe nhường chỗ cho Trợ lý ảo (2026-12-01) nên danh
-          // sách nghe mở từ đây; Giới thiệu vẫn mở được từ Cài đặt → "Về ứng
-          // dụng".
-          _Feature(
-            icon: Icons.queue_music_outlined,
-            label: context.l10n.navPlaylist,
-            onTap: () => push(const PlaylistScreen()),
-          ),
-          _Feature(
-            icon: Icons.history,
-            label: context.l10n.homeHistory,
-            onTap: () => push(const HistoryScreen()),
-          ),
-          // Thay ô Góp ý (2026-11-30): góp ý vẫn vào được từ Cài đặt →
-          // "Đánh giá" và trang Trợ giúp.
-          _Feature(
-            icon: Icons.confirmation_number_outlined,
-            label: context.l10n.ticketTitle,
-            onTap: () => openTickets(context),
-          ),
-          _Feature(
-            icon: Icons.help_outline,
-            label: context.l10n.homeHelp,
-            onTap: () => push(const HelpScreen()),
-          ),
-          // Thay ô Tài khoản (2026-10-21): tab Tài khoản giờ chỉ xem thông
-          // tin, các thiết lập (sửa thông tin, ngôn ngữ, quét, đăng xuất…)
-          // nằm ở trang cá nhân cũ mở từ đây. Khách vẫn vào được — trang tự
-          // hiện thẻ mời đăng nhập.
-          _Feature(
-            icon: Icons.settings_outlined,
-            label: context.l10n.settingsTitle,
-            onTap: () => push(
-              ProfileScreen(
-                title: context.l10n.settingsTitle,
-                showEditProfile: false,
-                linkAbout: true,
-                showAccountCard: false,
-                showTickets: true,
-              ),
-            ),
-          ),
-        ];
+        ),
+      ),
+    ];
 
-        // Hai hàng 4 ô dựng bằng Row lồng Column, không dùng GridView: lưới
-        // nằm trong ListView nên GridView sẽ phải shrinkWrap + tắt cuộn, rườm
-        // rà hơn mà kết quả y hệt.
-        return Column(
-          children: [
-            _gridRow(items.sublist(0, 4)),
-            const SizedBox(height: 18),
-            _gridRow(items.sublist(4, 8)),
-          ],
-        );
-      },
+    // Hai hàng 4 ô dựng bằng Row lồng Column, không dùng GridView: lưới
+    // nằm trong ListView nên GridView sẽ phải shrinkWrap + tắt cuộn, rườm
+    // rà hơn mà kết quả y hệt.
+    return Column(
+      children: [
+        _gridRow(items.sublist(0, 4)),
+        const SizedBox(height: 18),
+        _gridRow(items.sublist(4, 8)),
+      ],
     );
   }
 
@@ -457,7 +442,6 @@ class _HomeScreenV2State extends State<HomeScreenV2> {
             child: _QuickAction(
               icon: item.icon,
               label: item.label,
-              active: item.active,
               onTap: item.onTap,
             ),
           ),
@@ -656,15 +640,11 @@ class _Feature {
     required this.icon,
     required this.label,
     required this.onTap,
-    this.active = false,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback onTap;
-
-  /// Chỉ dùng cho ô quét beacon — ô sáng lên khi đang quét.
-  final bool active;
 }
 
 /// Icon tròn nền trắng + nhãn dưới — hình dáng lấy từ lưới icon của Metro.
@@ -677,13 +657,11 @@ class _QuickAction extends StatefulWidget {
     required this.icon,
     required this.label,
     required this.onTap,
-    this.active = false,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback onTap;
-  final bool active;
 
   @override
   State<_QuickAction> createState() => _QuickActionState();
@@ -698,7 +676,6 @@ class _QuickActionState extends State<_QuickAction> {
 
   @override
   Widget build(BuildContext context) {
-    final active = widget.active;
     return Semantics(
       button: true,
       child: GestureDetector(
@@ -723,13 +700,13 @@ class _QuickActionState extends State<_QuickAction> {
                   width: 52,
                   height: 52,
                   decoration: BoxDecoration(
-                    color: active ? AppColors.primary : Colors.white,
+                    color: Colors.white,
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
                     widget.icon,
                     size: 24,
-                    color: active ? Colors.white : AppColors.primary,
+                    color: AppColors.primary,
                   ),
                 ),
               ),

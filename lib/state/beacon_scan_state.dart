@@ -47,17 +47,18 @@ class BeaconScanController extends ChangeNotifier {
   /// riêng [awayThreshold] không đủ để im.
   static const Duration repeatCooldown = Duration(minutes: 5);
 
-  /// Bản V2 cho khách tự chọn khi một beacon phục vụ nhiều hiện vật; V1 giữ
-  /// cách cũ (app tự chọn hiện vật có thuyết minh rồi phát luôn). Gán được
-  /// trong test vì `flutter test` không build với HOME_V2.
+  /// Beacon phục vụ từ hai hiện vật trở lên thì khách tự chọn — app KHÔNG tự
+  /// chọn hiện vật nào (mặc định từ 2026-12-02, theo [AppConfig.homeV2]). Chỉ
+  /// bản V1 cũ (`--dart-define=HOME_V2=false`) còn tự chọn hiện vật có thuyết
+  /// minh. Gán được trong test.
   @visibleForTesting
-  static bool askToChoose = const bool.fromEnvironment('HOME_V2');
+  static bool askToChoose = AppConfig.homeV2;
 
-  /// Bản V2 báo "cần mua vé" khi beacon gần nhất thuộc địa điểm bán vé mà
-  /// tài khoản chưa có vé (2026-11-30); V1 giữ im như beacon lạ. Gán được
-  /// trong test.
+  /// Báo "cần mua vé" khi beacon gần nhất thuộc địa điểm bán vé mà tài khoản
+  /// chưa có vé (2026-11-30) — mặc định bật cùng [AppConfig.homeV2]; V1 cũ giữ
+  /// im như beacon lạ. Gán được trong test.
   @visibleForTesting
-  static bool detectTicketRequired = const bool.fromEnvironment('HOME_V2');
+  static bool detectTicketRequired = AppConfig.homeV2;
 
   bool _isScanning = false;
   Artifact? _detected;
@@ -110,6 +111,17 @@ class BeaconScanController extends ChangeNotifier {
   Future<_Sighting?>? _session;
 
   DateTime Function() _clock = DateTime.now;
+
+  /// Nhịp quét thô cho tính năng khác đăng ký nghe (chỉ đường trong nhà).
+  /// Chỉ phát khi có người nghe; không ảnh hưởng gì tới luồng báo hiện vật.
+  final StreamController<BeaconSightingBatch> _sightings =
+      StreamController<BeaconSightingBatch>.broadcast();
+
+  /// Mọi nhịp quét Bluetooth thật (kể cả nhịp rỗng), kèm id beacon trong
+  /// registry của những beacon đã resolve được trong phiên quét. Không có
+  /// nhịp nào khi quét tắt, khi dùng bộ quét giả, hay khi Bluetooth/quyền
+  /// bị từ chối — bên nghe phải luôn có đường chọn tay.
+  Stream<BeaconSightingBatch> get sightings => _sightings.stream;
 
   bool get isScanning => _isScanning;
 
@@ -201,6 +213,7 @@ class BeaconScanController extends ChangeNotifier {
   /// beacon phục vụ nhiều hiện vật thì ưu tiên hiện vật có thuyết minh.
   Future<void> _onHeard(List<HeardBeacon> heard) async {
     if (!_isScanning) return;
+    _publishSightings(heard);
     final near = heard
         .where((h) =>
             h.distanceMeters >= 0 &&
@@ -232,6 +245,25 @@ class BeaconScanController extends ChangeNotifier {
       onBeaconSeen(artifact, beacon: candidate, choices: artifacts);
       return;
     }
+  }
+
+  /// Phát nhịp quét thô cho bên nghe [sightings]. Chỉ đọc [_resolved], không
+  /// gọi backend và không đổi trạng thái nào của bộ quét.
+  void _publishSightings(List<HeardBeacon> heard) {
+    if (!_sightings.hasListener) return;
+    final ids = <BeaconIdentity, String>{
+      for (final h in heard)
+        if (_resolved[h.identity] case BeaconCandidate(
+          resolved: true,
+          beaconId: final String id,
+        ))
+          h.identity: id,
+    };
+    _sightings.add(BeaconSightingBatch(
+      at: _clock(),
+      heard: List.unmodifiable(heard),
+      beaconIdOf: Map.unmodifiable(ids),
+    ));
   }
 
   /// Hỏi backend những beacon chưa biết. Beacon backend không nhận ra cũng được
@@ -477,6 +509,29 @@ class BeaconScanController extends ChangeNotifier {
   /// Thay Bluetooth bằng nguồn tín hiệu giả trong test; `null` để bỏ.
   @visibleForTesting
   set sourceForTest(BeaconSource? source) => _sourceOverride = source;
+}
+
+/// Một nhịp quét Bluetooth thô (xem [BeaconScanController.sightings]).
+class BeaconSightingBatch {
+  const BeaconSightingBatch({
+    required this.at,
+    required this.heard,
+    required this.beaconIdOf,
+  });
+
+  final DateTime at;
+
+  /// Mọi beacon nghe được trong nhịp, chưa lọc khoảng cách.
+  final List<HeardBeacon> heard;
+
+  /// Id beacon (registry UUID) của các beacon trong [heard] đã resolve được.
+  /// Beacon chưa resolve (lạ, chưa có vé, chưa hỏi xong) không có mặt.
+  final Map<BeaconIdentity, String> beaconIdOf;
+
+  /// RSSI theo id beacon — chỉ beacon đã resolve; RSSI có thể `null`.
+  Map<String, int?> get rssiByBeaconId => {
+    for (final h in heard) ?beaconIdOf[h.identity]: h.rssi,
+  };
 }
 
 class _Sighting {

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:smartheritage/data/artifact_repository.dart';
+import 'package:smartheritage/data/mock_data.dart';
 import 'package:smartheritage/data/news_repository.dart';
 import 'package:smartheritage/screens/favorites/favorites_screen.dart';
 import 'package:smartheritage/screens/home/home_screen_v2.dart';
@@ -28,7 +30,7 @@ void main() {
         'Yêu thích',
         'Giới thiệu',
         'Lịch sử',
-        'Vé tham quan',
+        'Mở khoá đầy đủ',
         'Trợ giúp',
         'Cài đặt',
       ]) {
@@ -49,6 +51,9 @@ void main() {
         NewsItem(id: 'b1', slug: 'gom-viet', title: 'Trưng bày gốm Việt'),
       ]);
     addTearDown(() => NewsRepository.instance = NewsRepository());
+    // Nổi bật chỉ hiện khi danh mục có hiện vật — không còn mock tự có sẵn.
+    ArtifactRepository.instance.setArtifactsForTest(MockData.artifacts);
+    addTearDown(ArtifactRepository.instance.resetForTest);
 
     await tester.pumpWidget(MaterialApp(
       theme: AppTheme.light,

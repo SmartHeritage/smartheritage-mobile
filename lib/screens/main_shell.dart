@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../config.dart';
 import '../data/artifact_repository.dart';
 import '../data/news_repository.dart';
 import '../l10n/l10n.dart';
@@ -8,6 +9,7 @@ import '../state/auth_state.dart';
 import '../state/beacon_scan_state.dart';
 import '../state/news_inbox_state.dart';
 import '../state/visit_history_state.dart';
+import '../theme/app_theme.dart';
 import '../widgets/app_sidebar.dart';
 import '../widgets/app_nav_bar.dart';
 import '../widgets/mini_player_bar.dart';
@@ -22,11 +24,19 @@ import 'profile/profile_screen.dart';
 
 /// Khung chính của app với thanh điều hướng dưới cùng.
 class MainShell extends StatefulWidget {
-  const MainShell({super.key, this.beaconArtifactId});
+  const MainShell({
+    super.key,
+    this.beaconArtifactId,
+    this.homeV2 = AppConfig.homeV2,
+  });
 
   /// Khi mở app từ thông báo FCM (beacon phát hiện di sản), truyền id hiện vật
   /// để nhảy thẳng vào màn phát hiện — không cần đăng nhập.
   final String? beaconArtifactId;
+
+  /// Khung V2 là mặc định ([AppConfig.homeV2]). `false` chỉ để dựng lại bản
+  /// V1 cũ — build `--dart-define=HOME_V2=false` hoặc test của bản cũ.
+  final bool homeV2;
 
   @override
   State<MainShell> createState() => _MainShellState();
@@ -105,9 +115,24 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     }
   }
 
-  void _openBeacon(String artifactId) {
+  /// Id lạ (hiện vật đã gỡ, danh mục chưa tải được) thì báo không tìm thấy —
+  /// tuyệt đối không mở nhầm một hiện vật khác.
+  Future<void> _openBeacon(String artifactId) async {
+    final repo = ArtifactRepository.instance;
+    var found = repo.tryById(artifactId);
+    if (found == null) {
+      // Mở app từ thông báo: danh mục có thể còn đang tải.
+      await repo.ensureLoaded();
+      found = repo.tryById(artifactId);
+    }
+    final artifact = found;
     if (!mounted) return;
-    final artifact = ArtifactRepository.instance.byId(artifactId);
+    if (artifact == null) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(errorSnackBar(context.l10n.artifactNotFound));
+      return;
+    }
     // Mở từ thông báo FCM beacon → cũng ghi vào lịch sử tham quan (local).
     VisitHistoryController.instance.recordBeaconVisit(artifact);
     showModalBottomSheet<void>(
@@ -120,10 +145,9 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
     );
   }
 
-  /// Bản dựng thử trang chủ theo phong cách app Metro. Tạm thời để sau một cờ
-  /// build để so trực tiếp hai bản; chốt xong thì bỏ cờ và xoá bản thua.
-  /// `flutter run --dart-define=HOME_V2=true`
-  static const _useHomeV2 = bool.fromEnvironment('HOME_V2');
+  /// Trang chủ theo phong cách app Metro (V2) — mặc định từ 2026-12-02, xem
+  /// [MainShell.homeV2].
+  bool get _useHomeV2 => widget.homeV2;
 
   @override
   Widget build(BuildContext context) {

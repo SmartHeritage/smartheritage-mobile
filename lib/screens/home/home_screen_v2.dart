@@ -14,6 +14,7 @@ import '../../state/visit_history_state.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/artifact_widgets.dart';
 import '../../widgets/beacon_choice_sheet.dart';
+import '../../widgets/catalog_status_view.dart';
 import '../../widgets/ticket_required_sheet.dart';
 import '../artifact/artifact_detail_screen.dart';
 import '../favorites/favorites_screen.dart';
@@ -25,6 +26,7 @@ import '../news/news_detail_screen.dart';
 import '../profile/language_screen.dart';
 import '../profile/profile_screen.dart';
 import '../scan/beacon_scan_screen.dart';
+import '../navigation/directions_screen.dart';
 import '../tickets/tickets_screen.dart';
 import 'home_screen.dart' show BeaconDetectedSheet;
 
@@ -43,7 +45,8 @@ import 'home_screen.dart' show BeaconDetectedSheet;
 /// Bản này cũng không có sidebar lẫn màn hình thông báo: header chỉ còn nút
 /// chọn ngôn ngữ, mọi lối đi khác đều nằm trong lưới.
 ///
-/// Bật bằng: flutter run --dart-define=HOME_V2=true
+/// Bản chính thức từ 2026-12-02 (xem `AppConfig.homeV2`). Ô tìm kiếm hiện vật
+/// của trang chủ V1 được mang sang đây.
 class HomeScreenV2 extends StatefulWidget {
   const HomeScreenV2({super.key});
 
@@ -53,7 +56,9 @@ class HomeScreenV2 extends StatefulWidget {
 
 class _HomeScreenV2State extends State<HomeScreenV2> {
   final _scan = BeaconScanController.instance;
+  final _searchController = TextEditingController();
   bool _sheetShown = false;
+  String _query = '';
 
   @override
   void initState() {
@@ -64,7 +69,18 @@ class _HomeScreenV2State extends State<HomeScreenV2> {
   @override
   void dispose() {
     _scan.removeListener(_onScanChanged);
+    _searchController.dispose();
     super.dispose();
+  }
+
+  /// Lọc theo tên, thời kỳ và khu trưng bày — như ô tìm kiếm của V1.
+  List<Artifact> get _results {
+    final q = _query.trim().toLowerCase();
+    return ArtifactRepository.instance.artifacts.where((a) {
+      return a.name.toLowerCase().contains(q) ||
+          a.era.toLowerCase().contains(q) ||
+          a.zone.toLowerCase().contains(q);
+    }).toList();
   }
 
   /// Beacon chỉ một hiện vật: như bản gốc, tự phát thuyết minh rồi mở sheet.
@@ -152,6 +168,8 @@ class _HomeScreenV2State extends State<HomeScreenV2> {
   }
 
   Widget _buildBody(BuildContext context) {
+    final repo = ArtifactRepository.instance;
+    final searching = _query.trim().isNotEmpty;
     // Nền là ảnh minh hoạ chung của các tab V2, vẽ ở MainShell (2026-10-21) —
     // trước đây là gradient phớt nâu đỏ → trắng vẽ ngay tại đây, giờ để trong
     // suốt cho ảnh lộ ra.
@@ -172,20 +190,109 @@ class _HomeScreenV2State extends State<HomeScreenV2> {
           physics: const AlwaysScrollableScrollPhysics(),
           children: [
             _pad(_buildTopBar(context)),
-            if (ArtifactRepository.instance.isOffline) ...[
+            if (CatalogStaleBanner.shouldShow(repo)) ...[
               const SizedBox(height: 12),
-              _pad(_buildOfflineBanner()),
+              _pad(CatalogStaleBanner(repository: repo)),
             ],
             const SizedBox(height: 16),
-            _pad(const _HeroCard()),
-            const SizedBox(height: 22),
-            _pad(_buildFeatureGrid(context)),
-            const SizedBox(height: 26),
-            _buildRecentVisits(),
-            _buildFeaturedCarousel(),
-            _buildNewsCarousel(),
+            _pad(_buildSearchBar()),
+            const SizedBox(height: 16),
+            if (searching)
+              ..._buildSearchResults(context)
+            else ...[
+              _pad(const _HeroCard()),
+              const SizedBox(height: 22),
+              _pad(_buildFeatureGrid(context)),
+              // Chỉ đường là tính năng riêng, dễ tìm (Project Owner 05/12/2026).
+              const SizedBox(height: 22),
+              _pad(const DirectionsEntryCard()),
+              const SizedBox(height: 26),
+              _buildRecentVisits(),
+              if (CatalogStatusView.shouldShow(repo)) ...[
+                _pad(SectionHeader(title: context.l10n.homeFeatured)),
+                _pad(CatalogStatusView(repository: repo)),
+                const SizedBox(height: 16),
+              ],
+              _buildFeaturedCarousel(),
+              _buildNewsCarousel(),
+            ],
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildSearchBar() {
+    return TextField(
+      controller: _searchController,
+      textInputAction: TextInputAction.search,
+      onChanged: (value) => setState(() => _query = value),
+      decoration: InputDecoration(
+        hintText: context.l10n.homeSearchHint,
+        prefixIcon: const Icon(Icons.search),
+        filled: true,
+        fillColor: Colors.white,
+        suffixIcon: _query.isEmpty
+            ? null
+            : IconButton(
+                icon: const Icon(Icons.close, size: 20),
+                color: AppColors.textSecondary,
+                tooltip: context.l10n.homeSearchClear,
+                onPressed: () {
+                  _searchController.clear();
+                  setState(() => _query = '');
+                },
+              ),
+      ),
+    );
+  }
+
+  /// Kết quả tìm kiếm thay chỗ hero/lưới/carousel trong lúc đang gõ. Danh mục
+  /// trống (đang tải, lỗi, chưa có hiện vật) thì nói rõ lý do kèm thử lại.
+  List<Widget> _buildSearchResults(BuildContext context) {
+    final repo = ArtifactRepository.instance;
+    final results = _results;
+    return [
+      _pad(SectionHeader(title: context.l10n.homeSearchResults(results.length))),
+      const SizedBox(height: 12),
+      if (CatalogStatusView.shouldShow(repo))
+        _pad(CatalogStatusView(repository: repo))
+      else if (results.isEmpty)
+        _pad(_buildNoResults())
+      else
+        for (final artifact in results) ...[
+          _pad(ArtifactListTile(artifact: artifact)),
+          const SizedBox(height: 12),
+        ],
+    ];
+  }
+
+  Widget _buildNoResults() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 24),
+      child: Column(
+        children: [
+          const Icon(Icons.search_off, size: 40, color: AppColors.accent),
+          const SizedBox(height: 12),
+          Text(
+            context.l10n.homeSearchNoResults,
+            style: const TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              color: AppColors.textPrimary,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            context.l10n.homeSearchNoResultsHint(_query.trim()),
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 13.5,
+              height: 1.5,
+              color: AppColors.textSecondary,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -439,41 +546,6 @@ class _HomeScreenV2State extends State<HomeScreenV2> {
           ],
         );
       },
-    );
-  }
-
-  Widget _buildOfflineBanner() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.divider),
-      ),
-      child: Row(
-        children: [
-          const Icon(Icons.cloud_off, size: 18, color: AppColors.textSecondary),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              context.l10n.homeOffline,
-              style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary),
-            ),
-          ),
-          TextButton(
-            onPressed: ArtifactRepository.instance.refresh,
-            style: TextButton.styleFrom(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              minimumSize: Size.zero,
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            ),
-            child: Text(
-              context.l10n.retry,
-              style: const TextStyle(fontSize: 12.5),
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

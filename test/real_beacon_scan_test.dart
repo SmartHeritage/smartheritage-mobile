@@ -127,11 +127,12 @@ void main() {
     source.emit([_heard(103, 3.5), _heard(101, 1.2)]);
     await pumpEventQueue();
 
-    // 101 gần hơn; trong hai hiện vật của nó, ưu tiên cái có thuyết minh.
-    expect(scan.detected?.id, 'uuid-2');
+    // 101 gần hơn. Nó phục vụ hai hiện vật → từ 2026-12-02 (V2 mặc định) app
+    // KHÔNG tự chọn: đưa cả hai cho khách chọn, /scans chưa kèm hiện vật.
+    expect([for (final a in scan.detectedChoices) a.id], ['uuid-1', 'uuid-2']);
     expect(scan.currentZone?.name, 'Beacon 101');
     expect(scans.single['minor'], 101);
-    expect(scans.single['artifactId'], 'uuid-2');
+    expect(scans.single.containsKey('artifactId'), isFalse);
     expect(scans.single['source'], 'beacon');
   });
 

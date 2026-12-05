@@ -1,13 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:smartheritage/data/artifact_repository.dart';
+import 'package:smartheritage/data/mock_data.dart';
 import 'package:smartheritage/screens/home/home_screen.dart';
 import 'package:smartheritage/screens/main_shell.dart';
 import 'package:smartheritage/state/beacon_scan_state.dart';
 import 'package:smartheritage/theme/app_theme.dart';
 
 void main() {
-  tearDown(() => BeaconScanController.instance.stopScan());
+  setUp(() {
+    // Danh mục không còn tự có mock (2026-12-02) → nạp tường minh 5 hiện vật
+    // mẫu mà test này dựa vào.
+    ArtifactRepository.instance.setArtifactsForTest(MockData.artifacts);
+  });
+  tearDown(() {
+    BeaconScanController.instance.stopScan();
+    ArtifactRepository.instance.resetForTest();
+  });
 
   /// Chỗ cuộn của danh sách chính trên trang chủ.
   double homeOffset(WidgetTester tester) => tester
@@ -27,7 +37,9 @@ void main() {
     tester.view.devicePixelRatio = 3.0;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
-      MaterialApp(theme: AppTheme.light, home: const MainShell()),
+      // Test này viết cho khung V1 (tab Khám phá/Yêu thích); V2 là mặc định
+      // từ 2026-12-02 nên phải bật bản cũ tường minh.
+      MaterialApp(theme: AppTheme.light, home: const MainShell(homeV2: false)),
     );
     await tester.pump(const Duration(milliseconds: 300));
   }

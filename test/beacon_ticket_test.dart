@@ -141,7 +141,8 @@ void main() {
   tearDown(() {
     scan.stopScan();
     scan.sourceForTest = null;
-    BeaconScanController.detectTicketRequired = false;
+    // Về mặc định của bản build (V2: có hỏi lookup).
+    BeaconScanController.detectTicketRequired = AppConfig.homeV2;
     TicketRepository.instance = originalTickets;
     AuthController.instance.resetForTest();
     ArtifactRepository.instance.resetForTest();
@@ -174,7 +175,7 @@ void main() {
     expect(count('/beacons/lookup'), 1);
   });
 
-  test('bản V1 không hỏi lookup', () async {
+  test('bản V1 cũ (HOME_V2=false) không hỏi lookup', () async {
     BeaconScanController.detectTicketRequired = false;
     await scan.startScan();
     source.emit([_heard(101)]);
@@ -226,9 +227,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(TicketRequiredSheet), findsOneWidget);
-      expect(find.text('Khu vực này cần vé tham quan'), findsOneWidget);
+      expect(find.text('Tính năng này cần gói đầy đủ'), findsOneWidget);
 
-      await tester.tap(find.text('Mua vé'));
+      // Ô lưới trang chủ cũng tên "Mở khoá đầy đủ" — nút của sheet nằm trên cùng.
+      await tester.tap(find.text('Mở khoá đầy đủ').last);
       await tester.pumpAndSettle();
 
       expect(find.byType(TicketRequiredSheet), findsNothing);

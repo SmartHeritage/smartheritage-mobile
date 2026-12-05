@@ -161,12 +161,16 @@ void main() {
       await tester.pump(const Duration(seconds: 5));
       await tester.pump();
 
-      // Beacon 101 phục vụ hai hiện vật: app chọn cái có thuyết minh, rồi báo
-      // backend đúng hiện vật đã chọn để lượt ghé không bị tính nhầm.
-      expect(scan.detected?.id, 'uuid-2');
+      // Beacon 101 phục vụ hai hiện vật: từ 2026-12-02 (V2 mặc định) app
+      // không tự chọn — đưa danh sách cho khách, lượt ghé gửi lên chưa kèm
+      // hiện vật (khách chọn xong mới gửi bổ sung qua reportChoice).
+      expect(
+        [for (final a in scan.detectedChoices) a.id],
+        ['uuid-1', 'uuid-2'],
+      );
       expect(scans, hasLength(1));
       expect(scans.single['minor'], 101);
-      expect(scans.single['artifactId'], 'uuid-2');
+      expect(scans.single.containsKey('artifactId'), isFalse);
       expect(scans.single['source'], 'manual');
       scan.stopScan();
     });

@@ -79,6 +79,17 @@ class AppConfig {
   /// `flutter run --dart-define=BEACON_MOCK=true`
   static const bool useMockBeacons = bool.fromEnvironment('BEACON_MOCK');
 
+  /// Khung app V2 (trang chủ lưới tính năng, tab Thông báo, chọn hiện vật khi
+  /// beacon phục vụ nhiều hiện vật, báo "cần vé", mua vé Pay2S) là bản chính
+  /// thức từ 2026-12-02 — mặc định BẬT.
+  ///
+  /// Bản V1 cũ chỉ còn để so/kiểm thử, phải tắt tường minh:
+  /// `flutter run --dart-define=HOME_V2=false`
+  static const bool homeV2 = bool.fromEnvironment(
+    'HOME_V2',
+    defaultValue: true,
+  );
+
   /// Chỉ coi là "đang đứng cạnh" beacon khi khoảng cách ước lượng (mét) không
   /// quá giá trị này. Khoảng cách tính từ RSSI và txPower đã hiệu chỉnh của
   /// beacon nên sai số lớn — chỉnh theo thực tế lắp đặt:

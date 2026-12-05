@@ -118,7 +118,8 @@ void main() {
   tearDown(() {
     scan.stopScan();
     scan.sourceForTest = null;
-    BeaconScanController.askToChoose = false;
+    // Về mặc định của bản build (V2: luôn hỏi), không phải V1.
+    BeaconScanController.askToChoose = AppConfig.homeV2;
     audio.close();
     AuthController.instance.resetForTest();
     ArtifactRepository.instance.resetForTest();
@@ -156,7 +157,8 @@ void main() {
     expect(scans.single['artifactId'], 'uuid-3');
   });
 
-  test('bản V1 vẫn tự chọn hiện vật có thuyết minh', () async {
+  // Chỉ còn ở bản V1 cũ build với HOME_V2=false — không phải hành vi mặc định.
+  test('bản V1 cũ (HOME_V2=false) vẫn tự chọn hiện vật có thuyết minh', () async {
     BeaconScanController.askToChoose = false;
     await scan.startScan();
     source.emit([_heard(101)]);

@@ -3,6 +3,29 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:smartheritage/data/attraction.dart';
 
 void main() {
+  test('dùng ảnh tầng đã cắt khi khu vực chưa có sơ đồ riêng', () {
+    final data = {
+      'id': 'yard',
+      'name': 'Sân Trường',
+      'mapType': 'OUTDOOR',
+      'inheritedFloorPlan': {
+        'url': 'https://museum.example/api/v1/attractions/yard/floor-plan/crop.png',
+        'planKey': 'crop.png',
+      },
+    };
+    final inherited = Attraction.fromJson(data);
+    expect(inherited.hasFloorPlan, isTrue);
+    expect(inherited.floorPlanUrl, endsWith('/crop.png'));
+
+    final own = Attraction.fromJson({
+      ...data,
+      'mapType': 'INDOOR',
+      'floorPlanUrl': 'https://museum.example/uploads/floorplans/own.png',
+    });
+    expect(own.hasFloorPlan, isTrue);
+    expect(own.floorPlanUrl, endsWith('/own.png'));
+  });
+
   test('đọc khối trên sơ đồ (0..1) và trên bản đồ (lng, lat), bỏ đỉnh lặp', () {
     final a = Attraction.fromJson({
       'id': 'x',

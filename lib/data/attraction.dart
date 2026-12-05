@@ -92,16 +92,24 @@ class Attraction {
     this.mapBlock,
   });
 
-  factory Attraction.fromJson(Map<String, dynamic> json) => Attraction(
-        id: (json['id'] as String?) ?? '',
-        name: (json['name'] as String?) ?? '',
-        tourismAreaId: json['tourismAreaId'] as String?,
-        isIndoor: json['mapType'] == 'INDOOR',
-        floorPlanUrl: Artifact.resolveMediaUrl(json['floorPlanUrl'] as String?),
-        floorId: json['floorId'] as String?,
-        planBlock: _ring(json['areaMapBoundary']),
-        mapBlock: _ring(json['boundary']),
-      );
+  factory Attraction.fromJson(Map<String, dynamic> json) {
+    final inherited = json['inheritedFloorPlan'];
+    final inheritedUrl = inherited is Map ? inherited['url'] : null;
+    final ownUrl = Artifact.resolveMediaUrl(json['floorPlanUrl'] as String?);
+    final sharedUrl = ownUrl == null && inheritedUrl is String
+        ? Artifact.resolveMediaUrl(inheritedUrl)
+        : null;
+    return Attraction(
+      id: (json['id'] as String?) ?? '',
+      name: (json['name'] as String?) ?? '',
+      tourismAreaId: json['tourismAreaId'] as String?,
+      isIndoor: json['mapType'] == 'INDOOR' || sharedUrl != null,
+      floorPlanUrl: ownUrl ?? sharedUrl,
+      floorId: json['floorId'] as String?,
+      planBlock: _ring(json['areaMapBoundary']),
+      mapBlock: _ring(json['boundary']),
+    );
+  }
 
   final String id;
   final String name;
@@ -196,6 +204,7 @@ class AttractionMap {
     required this.attraction,
     required this.markers,
     this.beacons = const [],
+    this.planKey,
   });
 
   factory AttractionMap.fromJson(
@@ -238,6 +247,9 @@ class AttractionMap {
             .whereType<Map<String, dynamic>>())
           MapBeacon.fromJson(b),
       ],
+      planKey: json['planKey'] is String && (json['planKey'] as String).isNotEmpty
+          ? json['planKey'] as String
+          : null,
     );
   }
 
@@ -248,4 +260,9 @@ class AttractionMap {
 
   /// Mọi beacon của điểm tham quan, kèm toạ độ địa lý nếu có.
   final List<MapBeacon> beacons;
+
+  /// Khoá phiên bản ảnh sơ đồ (`planKey`, chỉ có với điểm INDOOR). Chỉ đường
+  /// trong nhà chỉ được vẽ khi khoá này trùng `planKey` của đồ thị/tuyến —
+  /// lệch nghĩa là ảnh sơ đồ đã đổi, toạ độ tuyến không còn khớp ảnh.
+  final String? planKey;
 }

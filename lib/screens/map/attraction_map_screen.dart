@@ -14,6 +14,7 @@ import '../../theme/app_theme.dart';
 import '../../widgets/artifact_widgets.dart';
 import '../../widgets/heritage_map.dart';
 import '../artifact/artifact_detail_screen.dart';
+import '../navigation/indoor_navigation_screen.dart';
 
 /// Bản đồ Mapbox của một điểm tham quan ngoài trời: hiện vật, beacon và
 /// vùng beacon khách đang đứng.
@@ -538,7 +539,7 @@ class _MapArtifactCard extends StatelessWidget {
             children: [
               Expanded(
                 child: OutlinedButton.icon(
-                  onPressed: () {},
+                  onPressed: () => openIndoorNavigation(context, artifact),
                   style: OutlinedButton.styleFrom(
                     minimumSize: const Size.fromHeight(44),
                   ),

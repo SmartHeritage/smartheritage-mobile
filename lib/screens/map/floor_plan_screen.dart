@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../../data/artifact_repository.dart';
 import '../../data/attraction.dart';
+import '../../data/mock_data.dart' show Artifact;
 import '../../l10n/l10n.dart';
 import '../../services/api_client.dart';
 import '../../theme/app_theme.dart';
 import '../artifact/artifact_detail_screen.dart';
+import '../navigation/indoor_navigation_screen.dart';
 
 /// Sơ đồ tầng của một điểm tham quan trong nhà (`GET /attractions/:id/map`).
 ///
@@ -38,7 +40,13 @@ class _FloorPlanScreenState extends State<FloorPlanScreen> {
   }
 
   void _resolveImage(String? url) {
-    if (url == null || !mounted) return;
+    if (!mounted) return;
+    if (url == null) {
+      // Không có ảnh sơ đồ thì không có gì để đọc kích thước — báo "chưa có
+      // sơ đồ" thay vì để vòng chờ quay mãi.
+      setState(() => _aspectRatio = -1);
+      return;
+    }
     _stream = NetworkImage(url).resolve(ImageConfiguration.empty);
     _listener = ImageStreamListener(
       (info, _) {
@@ -58,6 +66,64 @@ class _FloorPlanScreenState extends State<FloorPlanScreen> {
     super.dispose();
   }
 
+  /// Bấm ghim hiện vật: chọn xem chi tiết hay chỉ đường tới hiện vật đó.
+  Future<void> _showArtifactActions(Artifact artifact) async {
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                artifact.name,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 16,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () =>
+                          Navigator.of(sheetContext).pop('directions'),
+                      icon: const Icon(Icons.directions_walk, size: 19),
+                      label: Text(sheetContext.l10n.mapDirections),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      onPressed: () => Navigator.of(sheetContext).pop('details'),
+                      icon: const Icon(Icons.info_outline, size: 19),
+                      label: Text(sheetContext.l10n.details),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (!mounted) return;
+    switch (action) {
+      case 'details':
+        await openArtifactDetail(context, artifact);
+      case 'directions':
+        await openIndoorNavigation(context, artifact);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -75,6 +141,9 @@ class _FloorPlanScreenState extends State<FloorPlanScreen> {
             );
           }
           final map = snapshot.data;
+          if (map != null && map.attraction.floorPlanUrl == null) {
+            return _Message(text: context.l10n.mapAttractionNoPlan);
+          }
           final ratio = _aspectRatio;
           if (map == null || ratio == null) {
             return const Center(child: CircularProgressIndicator());
@@ -102,8 +171,7 @@ class _FloorPlanScreenState extends State<FloorPlanScreen> {
                             marker: m,
                             onTap: m.artifact == null
                                 ? null
-                                : () => openArtifactDetail(
-                                    context, m.artifact!),
+                                : () => _showArtifactActions(m.artifact!),
                           ),
                         ),
                     ],

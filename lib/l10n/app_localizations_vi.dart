@@ -484,6 +484,10 @@ class AppLocalizationsVi extends AppLocalizations {
   String get audioNoRecording => 'Hiện vật này chưa có bản thuyết minh.';
 
   @override
+  String get audioSitePassRequired =>
+      'Cần mở khoá gói đầy đủ của địa điểm này để nghe thuyết minh.';
+
+  @override
   String get audioLoading => 'Đang tải bản thuyết minh…';
 
   @override
@@ -1195,7 +1199,7 @@ class AppLocalizationsVi extends AppLocalizations {
       'Đã đổi mật khẩu. Hãy đăng nhập bằng mật khẩu mới.';
 
   @override
-  String get ticketTitle => 'Vé tham quan';
+  String get ticketTitle => 'Mở khoá đầy đủ';
 
   @override
   String get ticketNoAreas => 'Chưa có địa điểm nào.';
@@ -1204,11 +1208,11 @@ class AppLocalizationsVi extends AppLocalizations {
   String get ticketFreeShort => 'Miễn phí';
 
   @override
-  String get ticketOwnedShort => 'Đã có vé';
+  String get ticketOwnedShort => 'Đã mở khoá';
 
   @override
   String get ticketFreeArea =>
-      'Địa điểm này hiện không bán vé — bạn có thể tham quan miễn phí.';
+      'Địa điểm này miễn phí — bạn dùng được đầy đủ tính năng mà không cần nâng cấp.';
 
   @override
   String ticketPayButton(String price) {
@@ -1217,14 +1221,14 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get ticketPayHint =>
-      'Trang thanh toán Pay2S mở ngay trong ứng dụng. Thanh toán xong, vé được cấp tự động.';
+      'Trang thanh toán Pay2S mở ngay trong ứng dụng. Sau khi thanh toán, gói đầy đủ sẽ tự động được mở khoá.';
 
   @override
   String get ticketWaitingTitle => 'Đang chờ thanh toán';
 
   @override
   String get ticketWaitingBody =>
-      'Hoàn tất thanh toán trên trang Pay2S. Vé sẽ được cấp ngay khi hệ thống nhận được tiền.';
+      'Hoàn tất thanh toán trên trang Pay2S. Gói đầy đủ sẽ được mở khoá ngay khi hệ thống nhận được tiền.';
 
   @override
   String get ticketOpenPayment => 'Mở trang thanh toán';
@@ -1237,15 +1241,16 @@ class AppLocalizationsVi extends AppLocalizations {
       'Chưa nhận được thanh toán. Nếu bạn vừa trả, vui lòng đợi thêm ít phút.';
 
   @override
-  String get ticketPaidSuccess => 'Thanh toán thành công — vé đã được cấp';
+  String get ticketPaidSuccess =>
+      'Thanh toán thành công — đã mở khoá gói đầy đủ';
 
   @override
   String get ticketOrderCancelled =>
-      'Đơn thanh toán đã bị huỷ. Bạn có thể mua lại.';
+      'Đơn thanh toán đã bị huỷ. Bạn có thể nâng cấp lại.';
 
   @override
   String get ticketOrderStuck =>
-      'Không tạo được trang thanh toán cho đơn của bạn và đơn đang bị treo. Vui lòng liên hệ quầy vé để được hỗ trợ.';
+      'Không tạo được trang thanh toán cho đơn của bạn và đơn đang bị treo. Vui lòng liên hệ bộ phận hỗ trợ.';
 
   @override
   String get ticketOpenPayFailed => 'Không mở được trang thanh toán';
@@ -1264,11 +1269,11 @@ class AppLocalizationsVi extends AppLocalizations {
       'Không mở được ứng dụng ngân hàng. Bạn có thể quét mã QR trên trang bằng ứng dụng ngân hàng.';
 
   @override
-  String get ticketOwnedTitle => 'Bạn đã có vé';
+  String get ticketOwnedTitle => 'Bạn đã có gói đầy đủ';
 
   @override
   String get ticketOwnedBody =>
-      'Vé gắn với tài khoản của bạn — chỉ cần đăng nhập ứng dụng khi tham quan.';
+      'Gói đầy đủ gắn với tài khoản của bạn — chỉ cần đăng nhập ứng dụng là dùng được.';
 
   @override
   String ticketActivatedAt(String date) {
@@ -1285,13 +1290,13 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get ticketOnlineDisabled =>
-      'Địa điểm chưa mở thanh toán trực tuyến. Vui lòng mua vé tại quầy.';
+      'Địa điểm này chưa mở thanh toán trực tuyến cho gói đầy đủ. Vui lòng liên hệ bộ phận hỗ trợ.';
 
   @override
-  String get ticketAlreadyOwned => 'Bạn đã có vé cho địa điểm này';
+  String get ticketAlreadyOwned => 'Bạn đã có gói đầy đủ cho địa điểm này';
 
   @override
-  String get ticketNoPackage => 'Địa điểm này hiện không bán vé';
+  String get ticketNoPackage => 'Địa điểm này chưa có gói đầy đủ';
 
   @override
   String get ticketGatewayError =>
@@ -1299,16 +1304,240 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String mapBuyTicket(String price) {
-    return 'Mua vé · $price';
+    return 'Mở khoá đầy đủ · $price';
   }
 
   @override
-  String get ticketRequiredTitle => 'Khu vực này cần vé tham quan';
+  String get ticketRequiredTitle => 'Tính năng này cần gói đầy đủ';
 
   @override
   String get ticketRequiredMessage =>
-      'Bạn đang ở gần một hiện vật của địa điểm có bán vé. Mua vé để nghe thuyết minh và xem thông tin hiện vật khi quét.';
+      'Bạn đang ở gần một hiện vật của địa điểm có gói đầy đủ. Mở khoá để nghe thuyết minh và xem thông tin hiện vật khi quét.';
 
   @override
-  String get ticketRequiredBuy => 'Mua vé';
+  String get ticketRequiredBuy => 'Mở khoá đầy đủ';
+
+  @override
+  String get artifactNotFound =>
+      'Không tìm thấy hiện vật này. Có thể hiện vật đã bị gỡ hoặc chưa được công bố.';
+
+  @override
+  String get catalogLoadFailed => 'Không tải được danh sách hiện vật.';
+
+  @override
+  String get catalogEmpty => 'Chưa có hiện vật nào được công bố.';
+
+  @override
+  String get catalogStale =>
+      'Không cập nhật được danh sách — đang xem dữ liệu đã tải trước đó.';
+
+  @override
+  String get homeSearchHint => 'Tìm kiếm hiện vật, khu trưng bày...';
+
+  @override
+  String get homeSearchClear => 'Xoá tìm kiếm';
+
+  @override
+  String homeSearchResults(int count) {
+    return 'Kết quả tìm kiếm ($count)';
+  }
+
+  @override
+  String get homeSearchNoResults => 'Không tìm thấy hiện vật';
+
+  @override
+  String homeSearchNoResultsHint(String query) {
+    return 'Không có kết quả nào cho \"$query\".\nThử tên hiện vật, thời kỳ hoặc khu trưng bày.';
+  }
+
+  @override
+  String get qrChecking => 'Đang kiểm tra mã QR…';
+
+  @override
+  String get qrNotFound =>
+      'Mã QR này trỏ tới hiện vật không tồn tại hoặc chưa được công bố.';
+
+  @override
+  String get qrNetworkError =>
+      'Không kết nối được máy chủ để kiểm tra mã QR. Kiểm tra mạng rồi thử lại.';
+
+  @override
+  String get qrServerError =>
+      'Máy chủ đang gặp sự cố, chưa kiểm tra được mã QR. Vui lòng thử lại.';
+
+  @override
+  String get qrScanAgain => 'Quét mã khác';
+
+  @override
+  String indoorNavTitle(String name) {
+    return 'Chỉ đường tới $name';
+  }
+
+  @override
+  String get indoorNavLoading => 'Đang tải chỉ đường…';
+
+  @override
+  String get indoorNavUnavailable =>
+      'Điểm tham quan này chưa có chỉ đường trong nhà.';
+
+  @override
+  String get indoorNavDestinationUnavailable =>
+      'Chưa có chỉ đường cho hiện vật này.';
+
+  @override
+  String get indoorNavNoRoute =>
+      'Không tìm được lối đi từ điểm bắt đầu tới hiện vật. Hãy chọn điểm bắt đầu khác.';
+
+  @override
+  String get indoorNavInvalidStart =>
+      'Điểm bắt đầu này không dùng được với sơ đồ hiện tại. Hãy chọn lại.';
+
+  @override
+  String get indoorNavSitePassRequired =>
+      'Cần mở khoá gói đầy đủ của địa điểm này để dùng chỉ đường.';
+
+  @override
+  String get indoorNavAuthRequired =>
+      'Phiên đăng nhập đã hết. Hãy đăng nhập lại để dùng chỉ đường.';
+
+  @override
+  String get indoorNavNetworkError =>
+      'Không tải được chỉ đường từ máy chủ. Kiểm tra mạng rồi thử lại.';
+
+  @override
+  String get indoorNavPlanMismatch =>
+      'Sơ đồ đã được cập nhật nên tuyến không còn khớp. Hãy tải lại.';
+
+  @override
+  String get indoorNavReload => 'Tải lại';
+
+  @override
+  String get indoorNavChooseStart => 'Chọn điểm bắt đầu';
+
+  @override
+  String indoorNavEntrance(int index) {
+    return 'Lối vào $index';
+  }
+
+  @override
+  String get indoorNavPickOnPlan => 'Chọn trên sơ đồ';
+
+  @override
+  String get indoorNavPickHint =>
+      'Chạm vào lối đi gần chỗ bạn đứng trên sơ đồ.';
+
+  @override
+  String get indoorNavPickTooFar => 'Hãy chạm gần lối đi hơn.';
+
+  @override
+  String get indoorNavNoEntrances => 'Sơ đồ chưa khai báo lối vào.';
+
+  @override
+  String indoorNavBeaconDetected(String name) {
+    return 'Đã nhận diện gần mốc $name';
+  }
+
+  @override
+  String get indoorNavUseAsStart => 'Dùng làm điểm bắt đầu';
+
+  @override
+  String get indoorNavRecalculate => 'Tính lại tuyến';
+
+  @override
+  String get indoorNavDismiss => 'Bỏ qua';
+
+  @override
+  String get indoorNavBeaconOff =>
+      'Bật quét beacon để app gợi ý mốc gần bạn (không bắt buộc).';
+
+  @override
+  String get indoorNavStartScan => 'Bật quét';
+
+  @override
+  String get indoorNavBeaconWaiting => 'Đang dò mốc beacon gần bạn…';
+
+  @override
+  String indoorNavRouteSummary(int nodes, int checkpoints) {
+    return 'Tuyến qua $nodes điểm · $checkpoints mốc beacon';
+  }
+
+  @override
+  String get indoorNavRouteNote =>
+      'Tuyến vẽ theo sơ đồ, không phải chỉ dẫn từng bước.';
+
+  @override
+  String get indoorNavChangeStart => 'Đổi điểm bắt đầu';
+
+  @override
+  String get indoorNavCheckpointFallback => 'beacon';
+
+  @override
+  String get indoorNavUnknownPlace =>
+      'Không xác định được điểm tham quan của hiện vật này.';
+
+  @override
+  String get indoorNavStartLabel => 'Điểm bắt đầu';
+
+  @override
+  String get indoorNavDestinationLabel => 'Hiện vật';
+
+  @override
+  String get indoorNavStartFromNode => 'Điểm đã chọn trên sơ đồ';
+
+  @override
+  String indoorNavStartFromBeacon(String name) {
+    return 'Mốc $name';
+  }
+
+  @override
+  String indoorNavLocation(String zone, String floor) {
+    return 'Hiện vật ở khu vực $zone · $floor';
+  }
+
+  @override
+  String indoorNavLocationZone(String zone) {
+    return 'Hiện vật ở khu vực $zone';
+  }
+
+  @override
+  String openingHoursLine(String time, String days) {
+    return 'Giờ mở cửa: $time ($days)';
+  }
+
+  @override
+  String get openingHoursEveryDay => 'mọi ngày';
+
+  @override
+  String get openingHoursPassRule =>
+      'Gói có hiệu lực đến giờ đóng cửa trong ngày. Mua ngoài giờ thì gói có hiệu lực từ lần mở cửa kế tiếp.';
+
+  @override
+  String get directionsTitle => 'Chỉ đường';
+
+  @override
+  String get directionsEntryTitle => 'Chỉ đường tới hiện vật';
+
+  @override
+  String get directionsEntrySubtitle =>
+      'Chọn hiện vật để xem khu vực, tầng và đường đi';
+
+  @override
+  String get directionsHint =>
+      'Chọn hiện vật bạn muốn tới. Ứng dụng sẽ cho biết hiện vật ở khu vực nào, tầng nào và vẽ đường đi trên sơ đồ.';
+
+  @override
+  String get directionsSearchHint => 'Tìm hiện vật, khu vực…';
+
+  @override
+  String get directionsEmpty => 'Chưa có hiện vật nào có vị trí để chỉ đường.';
+
+  @override
+  String get directionsNoResults => 'Không tìm thấy hiện vật phù hợp.';
+
+  @override
+  String get indoorNavLockTitle => 'Chỉ đường cần gói đầy đủ';
+
+  @override
+  String get indoorNavLockMessage =>
+      'Mở khoá gói đầy đủ của địa điểm này để xem đường đi tới hiện vật trên sơ đồ.';
 }

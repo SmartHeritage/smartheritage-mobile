@@ -486,6 +486,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get audioNoRecording => 'This artifact has no audio guide yet.';
 
   @override
+  String get audioSitePassRequired =>
+      'Upgrade to Pro for this place to listen to the audio guide.';
+
+  @override
   String get audioLoading => 'Loading the audio guide…';
 
   @override
@@ -1199,7 +1203,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Password changed. Sign in with your new password.';
 
   @override
-  String get ticketTitle => 'Admission tickets';
+  String get ticketTitle => 'Upgrade to Pro';
 
   @override
   String get ticketNoAreas => 'No places yet.';
@@ -1208,11 +1212,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ticketFreeShort => 'Free';
 
   @override
-  String get ticketOwnedShort => 'Owned';
+  String get ticketOwnedShort => 'Pro';
 
   @override
   String get ticketFreeArea =>
-      'This place doesn\'t sell tickets right now — you can visit for free.';
+      'This place is free — you get every feature without upgrading.';
 
   @override
   String ticketPayButton(String price) {
@@ -1221,14 +1225,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ticketPayHint =>
-      'The Pay2S payment page opens right in the app. Your ticket is issued automatically once you pay.';
+      'The Pay2S payment page opens right in the app. Pro is activated automatically once you pay.';
 
   @override
   String get ticketWaitingTitle => 'Waiting for payment';
 
   @override
   String get ticketWaitingBody =>
-      'Finish paying on the Pay2S page. Your ticket is issued as soon as the payment arrives.';
+      'Finish paying on the Pay2S page. Pro is activated as soon as the payment arrives.';
 
   @override
   String get ticketOpenPayment => 'Open payment page';
@@ -1241,15 +1245,15 @@ class AppLocalizationsEn extends AppLocalizations {
       'Payment not received yet. If you just paid, please wait a few minutes.';
 
   @override
-  String get ticketPaidSuccess => 'Payment successful — your ticket is ready';
+  String get ticketPaidSuccess => 'Payment successful — Pro is now active';
 
   @override
   String get ticketOrderCancelled =>
-      'The payment was cancelled. You can buy again.';
+      'The payment was cancelled. You can upgrade again.';
 
   @override
   String get ticketOrderStuck =>
-      'We couldn\'t create a payment page for your order and it\'s stuck. Please ask the ticket counter for help.';
+      'We couldn\'t create a payment page for your order and it\'s stuck. Please contact support.';
 
   @override
   String get ticketOpenPayFailed => 'Couldn\'t open the payment page';
@@ -1268,11 +1272,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Couldn\'t open the banking app. You can scan the QR code on the page with your banking app instead.';
 
   @override
-  String get ticketOwnedTitle => 'You have a ticket';
+  String get ticketOwnedTitle => 'You have Pro';
 
   @override
   String get ticketOwnedBody =>
-      'Your ticket is tied to your account — just stay signed in to the app during your visit.';
+      'Pro is tied to your account — just stay signed in to the app.';
 
   @override
   String ticketActivatedAt(String date) {
@@ -1289,13 +1293,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ticketOnlineDisabled =>
-      'Online payment isn\'t open for this place yet. Please buy at the ticket counter.';
+      'Online payment for Pro isn\'t open for this place yet. Please contact support.';
 
   @override
-  String get ticketAlreadyOwned => 'You already have a ticket for this place';
+  String get ticketAlreadyOwned => 'You already have Pro for this place';
 
   @override
-  String get ticketNoPackage => 'This place doesn\'t sell tickets right now';
+  String get ticketNoPackage => 'This place doesn\'t offer Pro yet';
 
   @override
   String get ticketGatewayError =>
@@ -1303,16 +1307,243 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String mapBuyTicket(String price) {
-    return 'Buy ticket · $price';
+    return 'Upgrade to Pro · $price';
   }
 
   @override
-  String get ticketRequiredTitle => 'This area needs an admission ticket';
+  String get ticketRequiredTitle => 'This feature needs Pro';
 
   @override
   String get ticketRequiredMessage =>
-      'You\'re near an exhibit at a place that sells tickets. Buy a ticket to hear the audio guide and see exhibit details when you scan.';
+      'You\'re near an exhibit at a place that offers Pro. Upgrade to hear the audio guide and see exhibit details when you scan.';
 
   @override
-  String get ticketRequiredBuy => 'Buy ticket';
+  String get ticketRequiredBuy => 'Upgrade to Pro';
+
+  @override
+  String get artifactNotFound =>
+      'This exhibit couldn\'t be found. It may have been removed or not published yet.';
+
+  @override
+  String get catalogLoadFailed => 'Couldn\'t load the exhibit list.';
+
+  @override
+  String get catalogEmpty => 'No exhibits have been published yet.';
+
+  @override
+  String get catalogStale =>
+      'Couldn\'t refresh the list — showing previously loaded data.';
+
+  @override
+  String get homeSearchHint => 'Search exhibits, galleries...';
+
+  @override
+  String get homeSearchClear => 'Clear search';
+
+  @override
+  String homeSearchResults(int count) {
+    return 'Search results ($count)';
+  }
+
+  @override
+  String get homeSearchNoResults => 'No exhibits found';
+
+  @override
+  String homeSearchNoResultsHint(String query) {
+    return 'No results for \"$query\".\nTry an exhibit name, era or gallery.';
+  }
+
+  @override
+  String get qrChecking => 'Checking QR code…';
+
+  @override
+  String get qrNotFound =>
+      'This QR code points to an exhibit that doesn\'t exist or isn\'t published.';
+
+  @override
+  String get qrNetworkError =>
+      'Couldn\'t reach the server to check this QR code. Check your connection and try again.';
+
+  @override
+  String get qrServerError =>
+      'The server is having trouble checking this QR code. Please try again.';
+
+  @override
+  String get qrScanAgain => 'Scan another code';
+
+  @override
+  String indoorNavTitle(String name) {
+    return 'Directions to $name';
+  }
+
+  @override
+  String get indoorNavLoading => 'Loading directions…';
+
+  @override
+  String get indoorNavUnavailable =>
+      'Indoor directions are not available for this place yet.';
+
+  @override
+  String get indoorNavDestinationUnavailable =>
+      'Directions are not available for this artifact yet.';
+
+  @override
+  String get indoorNavNoRoute =>
+      'No walkable route connects this start to the artifact. Please choose another start.';
+
+  @override
+  String get indoorNavInvalidStart =>
+      'This start can\'t be used with the current plan. Please choose again.';
+
+  @override
+  String get indoorNavSitePassRequired =>
+      'Upgrade to Pro for this place to use directions.';
+
+  @override
+  String get indoorNavAuthRequired =>
+      'Your session has expired. Please sign in again to use directions.';
+
+  @override
+  String get indoorNavNetworkError =>
+      'Couldn\'t load directions from the server. Check your connection and try again.';
+
+  @override
+  String get indoorNavPlanMismatch =>
+      'The plan has been updated, so the route no longer matches. Please reload.';
+
+  @override
+  String get indoorNavReload => 'Reload';
+
+  @override
+  String get indoorNavChooseStart => 'Choose a start';
+
+  @override
+  String indoorNavEntrance(int index) {
+    return 'Entrance $index';
+  }
+
+  @override
+  String get indoorNavPickOnPlan => 'Pick on the plan';
+
+  @override
+  String get indoorNavPickHint =>
+      'Tap the path nearest to where you are on the plan.';
+
+  @override
+  String get indoorNavPickTooFar => 'Tap closer to a path.';
+
+  @override
+  String get indoorNavNoEntrances =>
+      'No entrances are configured on this plan.';
+
+  @override
+  String indoorNavBeaconDetected(String name) {
+    return 'You seem to be near checkpoint $name';
+  }
+
+  @override
+  String get indoorNavUseAsStart => 'Use as start';
+
+  @override
+  String get indoorNavRecalculate => 'Recalculate route';
+
+  @override
+  String get indoorNavDismiss => 'Dismiss';
+
+  @override
+  String get indoorNavBeaconOff =>
+      'Turn on beacon scanning so the app can suggest a nearby checkpoint (optional).';
+
+  @override
+  String get indoorNavStartScan => 'Turn on';
+
+  @override
+  String get indoorNavBeaconWaiting =>
+      'Looking for a nearby beacon checkpoint…';
+
+  @override
+  String indoorNavRouteSummary(int nodes, int checkpoints) {
+    return 'Route through $nodes points · $checkpoints beacon checkpoints';
+  }
+
+  @override
+  String get indoorNavRouteNote =>
+      'The route is drawn on the plan; it is not turn-by-turn guidance.';
+
+  @override
+  String get indoorNavChangeStart => 'Change start';
+
+  @override
+  String get indoorNavCheckpointFallback => 'beacon';
+
+  @override
+  String get indoorNavUnknownPlace =>
+      'Couldn\'t determine which place this artifact belongs to.';
+
+  @override
+  String get indoorNavStartLabel => 'Start';
+
+  @override
+  String get indoorNavDestinationLabel => 'Artifact';
+
+  @override
+  String get indoorNavStartFromNode => 'Point picked on the plan';
+
+  @override
+  String indoorNavStartFromBeacon(String name) {
+    return 'Checkpoint $name';
+  }
+
+  @override
+  String indoorNavLocation(String zone, String floor) {
+    return 'The artifact is in $zone · $floor';
+  }
+
+  @override
+  String indoorNavLocationZone(String zone) {
+    return 'The artifact is in $zone';
+  }
+
+  @override
+  String openingHoursLine(String time, String days) {
+    return 'Opening hours: $time ($days)';
+  }
+
+  @override
+  String get openingHoursEveryDay => 'every day';
+
+  @override
+  String get openingHoursPassRule =>
+      'The package is valid until closing time that day. Bought outside opening hours, it starts at the next opening.';
+
+  @override
+  String get directionsTitle => 'Directions';
+
+  @override
+  String get directionsEntryTitle => 'Directions to an artifact';
+
+  @override
+  String get directionsEntrySubtitle =>
+      'Pick an artifact to see its zone, floor and route';
+
+  @override
+  String get directionsHint =>
+      'Pick the artifact you want to reach. The app shows its zone and floor and draws the route on the floor plan.';
+
+  @override
+  String get directionsSearchHint => 'Search artifacts, zones…';
+
+  @override
+  String get directionsEmpty =>
+      'No artifact has a location for directions yet.';
+
+  @override
+  String get directionsNoResults => 'No matching artifact.';
+
+  @override
+  String get indoorNavLockTitle => 'Directions need the full package';
+
+  @override
+  String get indoorNavLockMessage =>
+      'Unlock this site\'s full package to see the route to the artifact on the floor plan.';
 }

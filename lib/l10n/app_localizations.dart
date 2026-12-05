@@ -914,6 +914,12 @@ abstract class AppLocalizations {
   /// **'Hiện vật này chưa có bản thuyết minh.'**
   String get audioNoRecording;
 
+  /// No description provided for @audioSitePassRequired.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cần mở khoá gói đầy đủ của địa điểm này để nghe thuyết minh.'**
+  String get audioSitePassRequired;
+
   /// No description provided for @audioLoading.
   ///
   /// In vi, this message translates to:
@@ -2207,7 +2213,7 @@ abstract class AppLocalizations {
   /// No description provided for @ticketTitle.
   ///
   /// In vi, this message translates to:
-  /// **'Vé tham quan'**
+  /// **'Mở khoá đầy đủ'**
   String get ticketTitle;
 
   /// No description provided for @ticketNoAreas.
@@ -2225,13 +2231,13 @@ abstract class AppLocalizations {
   /// No description provided for @ticketOwnedShort.
   ///
   /// In vi, this message translates to:
-  /// **'Đã có vé'**
+  /// **'Đã mở khoá'**
   String get ticketOwnedShort;
 
   /// No description provided for @ticketFreeArea.
   ///
   /// In vi, this message translates to:
-  /// **'Địa điểm này hiện không bán vé — bạn có thể tham quan miễn phí.'**
+  /// **'Địa điểm này miễn phí — bạn dùng được đầy đủ tính năng mà không cần nâng cấp.'**
   String get ticketFreeArea;
 
   /// No description provided for @ticketPayButton.
@@ -2243,7 +2249,7 @@ abstract class AppLocalizations {
   /// No description provided for @ticketPayHint.
   ///
   /// In vi, this message translates to:
-  /// **'Trang thanh toán Pay2S mở ngay trong ứng dụng. Thanh toán xong, vé được cấp tự động.'**
+  /// **'Trang thanh toán Pay2S mở ngay trong ứng dụng. Sau khi thanh toán, gói đầy đủ sẽ tự động được mở khoá.'**
   String get ticketPayHint;
 
   /// No description provided for @ticketWaitingTitle.
@@ -2255,7 +2261,7 @@ abstract class AppLocalizations {
   /// No description provided for @ticketWaitingBody.
   ///
   /// In vi, this message translates to:
-  /// **'Hoàn tất thanh toán trên trang Pay2S. Vé sẽ được cấp ngay khi hệ thống nhận được tiền.'**
+  /// **'Hoàn tất thanh toán trên trang Pay2S. Gói đầy đủ sẽ được mở khoá ngay khi hệ thống nhận được tiền.'**
   String get ticketWaitingBody;
 
   /// No description provided for @ticketOpenPayment.
@@ -2279,19 +2285,19 @@ abstract class AppLocalizations {
   /// No description provided for @ticketPaidSuccess.
   ///
   /// In vi, this message translates to:
-  /// **'Thanh toán thành công — vé đã được cấp'**
+  /// **'Thanh toán thành công — đã mở khoá gói đầy đủ'**
   String get ticketPaidSuccess;
 
   /// No description provided for @ticketOrderCancelled.
   ///
   /// In vi, this message translates to:
-  /// **'Đơn thanh toán đã bị huỷ. Bạn có thể mua lại.'**
+  /// **'Đơn thanh toán đã bị huỷ. Bạn có thể nâng cấp lại.'**
   String get ticketOrderCancelled;
 
   /// No description provided for @ticketOrderStuck.
   ///
   /// In vi, this message translates to:
-  /// **'Không tạo được trang thanh toán cho đơn của bạn và đơn đang bị treo. Vui lòng liên hệ quầy vé để được hỗ trợ.'**
+  /// **'Không tạo được trang thanh toán cho đơn của bạn và đơn đang bị treo. Vui lòng liên hệ bộ phận hỗ trợ.'**
   String get ticketOrderStuck;
 
   /// No description provided for @ticketOpenPayFailed.
@@ -2327,13 +2333,13 @@ abstract class AppLocalizations {
   /// No description provided for @ticketOwnedTitle.
   ///
   /// In vi, this message translates to:
-  /// **'Bạn đã có vé'**
+  /// **'Bạn đã có gói đầy đủ'**
   String get ticketOwnedTitle;
 
   /// No description provided for @ticketOwnedBody.
   ///
   /// In vi, this message translates to:
-  /// **'Vé gắn với tài khoản của bạn — chỉ cần đăng nhập ứng dụng khi tham quan.'**
+  /// **'Gói đầy đủ gắn với tài khoản của bạn — chỉ cần đăng nhập ứng dụng là dùng được.'**
   String get ticketOwnedBody;
 
   /// No description provided for @ticketActivatedAt.
@@ -2357,19 +2363,19 @@ abstract class AppLocalizations {
   /// No description provided for @ticketOnlineDisabled.
   ///
   /// In vi, this message translates to:
-  /// **'Địa điểm chưa mở thanh toán trực tuyến. Vui lòng mua vé tại quầy.'**
+  /// **'Địa điểm này chưa mở thanh toán trực tuyến cho gói đầy đủ. Vui lòng liên hệ bộ phận hỗ trợ.'**
   String get ticketOnlineDisabled;
 
   /// No description provided for @ticketAlreadyOwned.
   ///
   /// In vi, this message translates to:
-  /// **'Bạn đã có vé cho địa điểm này'**
+  /// **'Bạn đã có gói đầy đủ cho địa điểm này'**
   String get ticketAlreadyOwned;
 
   /// No description provided for @ticketNoPackage.
   ///
   /// In vi, this message translates to:
-  /// **'Địa điểm này hiện không bán vé'**
+  /// **'Địa điểm này chưa có gói đầy đủ'**
   String get ticketNoPackage;
 
   /// No description provided for @ticketGatewayError.
@@ -2381,26 +2387,392 @@ abstract class AppLocalizations {
   /// No description provided for @mapBuyTicket.
   ///
   /// In vi, this message translates to:
-  /// **'Mua vé · {price}'**
+  /// **'Mở khoá đầy đủ · {price}'**
   String mapBuyTicket(String price);
 
   /// No description provided for @ticketRequiredTitle.
   ///
   /// In vi, this message translates to:
-  /// **'Khu vực này cần vé tham quan'**
+  /// **'Tính năng này cần gói đầy đủ'**
   String get ticketRequiredTitle;
 
   /// No description provided for @ticketRequiredMessage.
   ///
   /// In vi, this message translates to:
-  /// **'Bạn đang ở gần một hiện vật của địa điểm có bán vé. Mua vé để nghe thuyết minh và xem thông tin hiện vật khi quét.'**
+  /// **'Bạn đang ở gần một hiện vật của địa điểm có gói đầy đủ. Mở khoá để nghe thuyết minh và xem thông tin hiện vật khi quét.'**
   String get ticketRequiredMessage;
 
   /// No description provided for @ticketRequiredBuy.
   ///
   /// In vi, this message translates to:
-  /// **'Mua vé'**
+  /// **'Mở khoá đầy đủ'**
   String get ticketRequiredBuy;
+
+  /// No description provided for @artifactNotFound.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không tìm thấy hiện vật này. Có thể hiện vật đã bị gỡ hoặc chưa được công bố.'**
+  String get artifactNotFound;
+
+  /// No description provided for @catalogLoadFailed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không tải được danh sách hiện vật.'**
+  String get catalogLoadFailed;
+
+  /// No description provided for @catalogEmpty.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có hiện vật nào được công bố.'**
+  String get catalogEmpty;
+
+  /// No description provided for @catalogStale.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không cập nhật được danh sách — đang xem dữ liệu đã tải trước đó.'**
+  String get catalogStale;
+
+  /// No description provided for @homeSearchHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tìm kiếm hiện vật, khu trưng bày...'**
+  String get homeSearchHint;
+
+  /// No description provided for @homeSearchClear.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá tìm kiếm'**
+  String get homeSearchClear;
+
+  /// No description provided for @homeSearchResults.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kết quả tìm kiếm ({count})'**
+  String homeSearchResults(int count);
+
+  /// No description provided for @homeSearchNoResults.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không tìm thấy hiện vật'**
+  String get homeSearchNoResults;
+
+  /// No description provided for @homeSearchNoResultsHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có kết quả nào cho \"{query}\".\nThử tên hiện vật, thời kỳ hoặc khu trưng bày.'**
+  String homeSearchNoResultsHint(String query);
+
+  /// No description provided for @qrChecking.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang kiểm tra mã QR…'**
+  String get qrChecking;
+
+  /// No description provided for @qrNotFound.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mã QR này trỏ tới hiện vật không tồn tại hoặc chưa được công bố.'**
+  String get qrNotFound;
+
+  /// No description provided for @qrNetworkError.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không kết nối được máy chủ để kiểm tra mã QR. Kiểm tra mạng rồi thử lại.'**
+  String get qrNetworkError;
+
+  /// No description provided for @qrServerError.
+  ///
+  /// In vi, this message translates to:
+  /// **'Máy chủ đang gặp sự cố, chưa kiểm tra được mã QR. Vui lòng thử lại.'**
+  String get qrServerError;
+
+  /// No description provided for @qrScanAgain.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quét mã khác'**
+  String get qrScanAgain;
+
+  /// No description provided for @indoorNavTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chỉ đường tới {name}'**
+  String indoorNavTitle(String name);
+
+  /// No description provided for @indoorNavLoading.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang tải chỉ đường…'**
+  String get indoorNavLoading;
+
+  /// No description provided for @indoorNavUnavailable.
+  ///
+  /// In vi, this message translates to:
+  /// **'Điểm tham quan này chưa có chỉ đường trong nhà.'**
+  String get indoorNavUnavailable;
+
+  /// No description provided for @indoorNavDestinationUnavailable.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có chỉ đường cho hiện vật này.'**
+  String get indoorNavDestinationUnavailable;
+
+  /// No description provided for @indoorNavNoRoute.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không tìm được lối đi từ điểm bắt đầu tới hiện vật. Hãy chọn điểm bắt đầu khác.'**
+  String get indoorNavNoRoute;
+
+  /// No description provided for @indoorNavInvalidStart.
+  ///
+  /// In vi, this message translates to:
+  /// **'Điểm bắt đầu này không dùng được với sơ đồ hiện tại. Hãy chọn lại.'**
+  String get indoorNavInvalidStart;
+
+  /// No description provided for @indoorNavSitePassRequired.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cần mở khoá gói đầy đủ của địa điểm này để dùng chỉ đường.'**
+  String get indoorNavSitePassRequired;
+
+  /// No description provided for @indoorNavAuthRequired.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phiên đăng nhập đã hết. Hãy đăng nhập lại để dùng chỉ đường.'**
+  String get indoorNavAuthRequired;
+
+  /// No description provided for @indoorNavNetworkError.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không tải được chỉ đường từ máy chủ. Kiểm tra mạng rồi thử lại.'**
+  String get indoorNavNetworkError;
+
+  /// No description provided for @indoorNavPlanMismatch.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sơ đồ đã được cập nhật nên tuyến không còn khớp. Hãy tải lại.'**
+  String get indoorNavPlanMismatch;
+
+  /// No description provided for @indoorNavReload.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tải lại'**
+  String get indoorNavReload;
+
+  /// No description provided for @indoorNavChooseStart.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn điểm bắt đầu'**
+  String get indoorNavChooseStart;
+
+  /// No description provided for @indoorNavEntrance.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lối vào {index}'**
+  String indoorNavEntrance(int index);
+
+  /// No description provided for @indoorNavPickOnPlan.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn trên sơ đồ'**
+  String get indoorNavPickOnPlan;
+
+  /// No description provided for @indoorNavPickHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chạm vào lối đi gần chỗ bạn đứng trên sơ đồ.'**
+  String get indoorNavPickHint;
+
+  /// No description provided for @indoorNavPickTooFar.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hãy chạm gần lối đi hơn.'**
+  String get indoorNavPickTooFar;
+
+  /// No description provided for @indoorNavNoEntrances.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sơ đồ chưa khai báo lối vào.'**
+  String get indoorNavNoEntrances;
+
+  /// No description provided for @indoorNavBeaconDetected.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã nhận diện gần mốc {name}'**
+  String indoorNavBeaconDetected(String name);
+
+  /// No description provided for @indoorNavUseAsStart.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dùng làm điểm bắt đầu'**
+  String get indoorNavUseAsStart;
+
+  /// No description provided for @indoorNavRecalculate.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tính lại tuyến'**
+  String get indoorNavRecalculate;
+
+  /// No description provided for @indoorNavDismiss.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bỏ qua'**
+  String get indoorNavDismiss;
+
+  /// No description provided for @indoorNavBeaconOff.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bật quét beacon để app gợi ý mốc gần bạn (không bắt buộc).'**
+  String get indoorNavBeaconOff;
+
+  /// No description provided for @indoorNavStartScan.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bật quét'**
+  String get indoorNavStartScan;
+
+  /// No description provided for @indoorNavBeaconWaiting.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang dò mốc beacon gần bạn…'**
+  String get indoorNavBeaconWaiting;
+
+  /// No description provided for @indoorNavRouteSummary.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tuyến qua {nodes} điểm · {checkpoints} mốc beacon'**
+  String indoorNavRouteSummary(int nodes, int checkpoints);
+
+  /// No description provided for @indoorNavRouteNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tuyến vẽ theo sơ đồ, không phải chỉ dẫn từng bước.'**
+  String get indoorNavRouteNote;
+
+  /// No description provided for @indoorNavChangeStart.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đổi điểm bắt đầu'**
+  String get indoorNavChangeStart;
+
+  /// No description provided for @indoorNavCheckpointFallback.
+  ///
+  /// In vi, this message translates to:
+  /// **'beacon'**
+  String get indoorNavCheckpointFallback;
+
+  /// No description provided for @indoorNavUnknownPlace.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không xác định được điểm tham quan của hiện vật này.'**
+  String get indoorNavUnknownPlace;
+
+  /// No description provided for @indoorNavStartLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Điểm bắt đầu'**
+  String get indoorNavStartLabel;
+
+  /// No description provided for @indoorNavDestinationLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hiện vật'**
+  String get indoorNavDestinationLabel;
+
+  /// No description provided for @indoorNavStartFromNode.
+  ///
+  /// In vi, this message translates to:
+  /// **'Điểm đã chọn trên sơ đồ'**
+  String get indoorNavStartFromNode;
+
+  /// No description provided for @indoorNavStartFromBeacon.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mốc {name}'**
+  String indoorNavStartFromBeacon(String name);
+
+  /// No description provided for @indoorNavLocation.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hiện vật ở khu vực {zone} · {floor}'**
+  String indoorNavLocation(String zone, String floor);
+
+  /// No description provided for @indoorNavLocationZone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hiện vật ở khu vực {zone}'**
+  String indoorNavLocationZone(String zone);
+
+  /// No description provided for @openingHoursLine.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giờ mở cửa: {time} ({days})'**
+  String openingHoursLine(String time, String days);
+
+  /// No description provided for @openingHoursEveryDay.
+  ///
+  /// In vi, this message translates to:
+  /// **'mọi ngày'**
+  String get openingHoursEveryDay;
+
+  /// No description provided for @openingHoursPassRule.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gói có hiệu lực đến giờ đóng cửa trong ngày. Mua ngoài giờ thì gói có hiệu lực từ lần mở cửa kế tiếp.'**
+  String get openingHoursPassRule;
+
+  /// No description provided for @directionsTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chỉ đường'**
+  String get directionsTitle;
+
+  /// No description provided for @directionsEntryTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chỉ đường tới hiện vật'**
+  String get directionsEntryTitle;
+
+  /// No description provided for @directionsEntrySubtitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn hiện vật để xem khu vực, tầng và đường đi'**
+  String get directionsEntrySubtitle;
+
+  /// No description provided for @directionsHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn hiện vật bạn muốn tới. Ứng dụng sẽ cho biết hiện vật ở khu vực nào, tầng nào và vẽ đường đi trên sơ đồ.'**
+  String get directionsHint;
+
+  /// No description provided for @directionsSearchHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tìm hiện vật, khu vực…'**
+  String get directionsSearchHint;
+
+  /// No description provided for @directionsEmpty.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có hiện vật nào có vị trí để chỉ đường.'**
+  String get directionsEmpty;
+
+  /// No description provided for @directionsNoResults.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không tìm thấy hiện vật phù hợp.'**
+  String get directionsNoResults;
+
+  /// No description provided for @indoorNavLockTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chỉ đường cần gói đầy đủ'**
+  String get indoorNavLockTitle;
+
+  /// No description provided for @indoorNavLockMessage.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở khoá gói đầy đủ của địa điểm này để xem đường đi tới hiện vật trên sơ đồ.'**
+  String get indoorNavLockMessage;
 }
 
 class _AppLocalizationsDelegate

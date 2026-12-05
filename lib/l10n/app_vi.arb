@@ -267,6 +267,7 @@
   "videoSubtitles": "Video có phụ đề tiếng Việt và tiếng Anh",
   "audioViewArtifact": "Xem chi tiết hiện vật",
   "audioNoRecording": "Hiện vật này chưa có bản thuyết minh.",
+  "audioSitePassRequired": "Cần mở khoá gói đầy đủ của địa điểm này để nghe thuyết minh.",
   "audioLoading": "Đang tải bản thuyết minh…",
   "audioLanguage": "Ngôn ngữ thuyết minh",
   "share": "Chia sẻ",
@@ -531,11 +532,11 @@
   "forgotSubmit": "Đổi mật khẩu",
   "resetCodeRejected": "Mã không đúng hoặc đã hết hạn. Hãy kiểm tra lại hoặc gửi mã mới.",
   "passwordResetDone": "Đã đổi mật khẩu. Hãy đăng nhập bằng mật khẩu mới.",
-  "ticketTitle": "Vé tham quan",
+  "ticketTitle": "Mở khoá đầy đủ",
   "ticketNoAreas": "Chưa có địa điểm nào.",
   "ticketFreeShort": "Miễn phí",
-  "ticketOwnedShort": "Đã có vé",
-  "ticketFreeArea": "Địa điểm này hiện không bán vé — bạn có thể tham quan miễn phí.",
+  "ticketOwnedShort": "Đã mở khoá",
+  "ticketFreeArea": "Địa điểm này miễn phí — bạn dùng được đầy đủ tính năng mà không cần nâng cấp.",
   "ticketPayButton": "Thanh toán {price}",
   "@ticketPayButton": {
     "placeholders": {
@@ -544,22 +545,22 @@
       }
     }
   },
-  "ticketPayHint": "Trang thanh toán Pay2S mở ngay trong ứng dụng. Thanh toán xong, vé được cấp tự động.",
+  "ticketPayHint": "Trang thanh toán Pay2S mở ngay trong ứng dụng. Sau khi thanh toán, gói đầy đủ sẽ tự động được mở khoá.",
   "ticketWaitingTitle": "Đang chờ thanh toán",
-  "ticketWaitingBody": "Hoàn tất thanh toán trên trang Pay2S. Vé sẽ được cấp ngay khi hệ thống nhận được tiền.",
+  "ticketWaitingBody": "Hoàn tất thanh toán trên trang Pay2S. Gói đầy đủ sẽ được mở khoá ngay khi hệ thống nhận được tiền.",
   "ticketOpenPayment": "Mở trang thanh toán",
   "ticketCheckAgain": "Tôi đã thanh toán — kiểm tra lại",
   "ticketStillPending": "Chưa nhận được thanh toán. Nếu bạn vừa trả, vui lòng đợi thêm ít phút.",
-  "ticketPaidSuccess": "Thanh toán thành công — vé đã được cấp",
-  "ticketOrderCancelled": "Đơn thanh toán đã bị huỷ. Bạn có thể mua lại.",
-  "ticketOrderStuck": "Không tạo được trang thanh toán cho đơn của bạn và đơn đang bị treo. Vui lòng liên hệ quầy vé để được hỗ trợ.",
+  "ticketPaidSuccess": "Thanh toán thành công — đã mở khoá gói đầy đủ",
+  "ticketOrderCancelled": "Đơn thanh toán đã bị huỷ. Bạn có thể nâng cấp lại.",
+  "ticketOrderStuck": "Không tạo được trang thanh toán cho đơn của bạn và đơn đang bị treo. Vui lòng liên hệ bộ phận hỗ trợ.",
   "ticketOpenPayFailed": "Không mở được trang thanh toán",
   "ticketPayPageTitle": "Thanh toán",
   "ticketOpenInBrowser": "Mở bằng trình duyệt",
   "ticketPayPageError": "Không tải được trang thanh toán.",
   "ticketOpenBankAppFailed": "Không mở được ứng dụng ngân hàng. Bạn có thể quét mã QR trên trang bằng ứng dụng ngân hàng.",
-  "ticketOwnedTitle": "Bạn đã có vé",
-  "ticketOwnedBody": "Vé gắn với tài khoản của bạn — chỉ cần đăng nhập ứng dụng khi tham quan.",
+  "ticketOwnedTitle": "Bạn đã có gói đầy đủ",
+  "ticketOwnedBody": "Gói đầy đủ gắn với tài khoản của bạn — chỉ cần đăng nhập ứng dụng là dùng được.",
   "ticketActivatedAt": "Kích hoạt lúc {date}",
   "@ticketActivatedAt": {
     "placeholders": {
@@ -577,11 +578,11 @@
     }
   },
   "ticketNoExpiry": "Không có hạn sử dụng",
-  "ticketOnlineDisabled": "Địa điểm chưa mở thanh toán trực tuyến. Vui lòng mua vé tại quầy.",
-  "ticketAlreadyOwned": "Bạn đã có vé cho địa điểm này",
-  "ticketNoPackage": "Địa điểm này hiện không bán vé",
+  "ticketOnlineDisabled": "Địa điểm này chưa mở thanh toán trực tuyến cho gói đầy đủ. Vui lòng liên hệ bộ phận hỗ trợ.",
+  "ticketAlreadyOwned": "Bạn đã có gói đầy đủ cho địa điểm này",
+  "ticketNoPackage": "Địa điểm này chưa có gói đầy đủ",
   "ticketGatewayError": "Cổng thanh toán đang gặp sự cố. Vui lòng thử lại sau.",
-  "mapBuyTicket": "Mua vé · {price}",
+  "mapBuyTicket": "Mở khoá đầy đủ · {price}",
   "@mapBuyTicket": {
     "placeholders": {
       "price": {
@@ -589,7 +590,147 @@
       }
     }
   },
-  "ticketRequiredTitle": "Khu vực này cần vé tham quan",
-  "ticketRequiredMessage": "Bạn đang ở gần một hiện vật của địa điểm có bán vé. Mua vé để nghe thuyết minh và xem thông tin hiện vật khi quét.",
-  "ticketRequiredBuy": "Mua vé"
+  "ticketRequiredTitle": "Tính năng này cần gói đầy đủ",
+  "ticketRequiredMessage": "Bạn đang ở gần một hiện vật của địa điểm có gói đầy đủ. Mở khoá để nghe thuyết minh và xem thông tin hiện vật khi quét.",
+  "ticketRequiredBuy": "Mở khoá đầy đủ",
+  "artifactNotFound": "Không tìm thấy hiện vật này. Có thể hiện vật đã bị gỡ hoặc chưa được công bố.",
+  "catalogLoadFailed": "Không tải được danh sách hiện vật.",
+  "catalogEmpty": "Chưa có hiện vật nào được công bố.",
+  "catalogStale": "Không cập nhật được danh sách — đang xem dữ liệu đã tải trước đó.",
+  "homeSearchHint": "Tìm kiếm hiện vật, khu trưng bày...",
+  "homeSearchClear": "Xoá tìm kiếm",
+  "homeSearchResults": "Kết quả tìm kiếm ({count})",
+  "@homeSearchResults": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "homeSearchNoResults": "Không tìm thấy hiện vật",
+  "homeSearchNoResultsHint": "Không có kết quả nào cho \"{query}\".\nThử tên hiện vật, thời kỳ hoặc khu trưng bày.",
+  "@homeSearchNoResultsHint": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "qrChecking": "Đang kiểm tra mã QR…",
+  "qrNotFound": "Mã QR này trỏ tới hiện vật không tồn tại hoặc chưa được công bố.",
+  "qrNetworkError": "Không kết nối được máy chủ để kiểm tra mã QR. Kiểm tra mạng rồi thử lại.",
+  "qrServerError": "Máy chủ đang gặp sự cố, chưa kiểm tra được mã QR. Vui lòng thử lại.",
+  "qrScanAgain": "Quét mã khác",
+  "indoorNavTitle": "Chỉ đường tới {name}",
+  "@indoorNavTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "indoorNavLoading": "Đang tải chỉ đường…",
+  "indoorNavUnavailable": "Điểm tham quan này chưa có chỉ đường trong nhà.",
+  "indoorNavDestinationUnavailable": "Chưa có chỉ đường cho hiện vật này.",
+  "indoorNavNoRoute": "Không tìm được lối đi từ điểm bắt đầu tới hiện vật. Hãy chọn điểm bắt đầu khác.",
+  "indoorNavInvalidStart": "Điểm bắt đầu này không dùng được với sơ đồ hiện tại. Hãy chọn lại.",
+  "indoorNavSitePassRequired": "Cần mở khoá gói đầy đủ của địa điểm này để dùng chỉ đường.",
+  "indoorNavAuthRequired": "Phiên đăng nhập đã hết. Hãy đăng nhập lại để dùng chỉ đường.",
+  "indoorNavNetworkError": "Không tải được chỉ đường từ máy chủ. Kiểm tra mạng rồi thử lại.",
+  "indoorNavPlanMismatch": "Sơ đồ đã được cập nhật nên tuyến không còn khớp. Hãy tải lại.",
+  "indoorNavReload": "Tải lại",
+  "indoorNavChooseStart": "Chọn điểm bắt đầu",
+  "indoorNavEntrance": "Lối vào {index}",
+  "@indoorNavEntrance": {
+    "placeholders": {
+      "index": {
+        "type": "int"
+      }
+    }
+  },
+  "indoorNavPickOnPlan": "Chọn trên sơ đồ",
+  "indoorNavPickHint": "Chạm vào lối đi gần chỗ bạn đứng trên sơ đồ.",
+  "indoorNavPickTooFar": "Hãy chạm gần lối đi hơn.",
+  "indoorNavNoEntrances": "Sơ đồ chưa khai báo lối vào.",
+  "indoorNavBeaconDetected": "Đã nhận diện gần mốc {name}",
+  "@indoorNavBeaconDetected": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "indoorNavUseAsStart": "Dùng làm điểm bắt đầu",
+  "indoorNavRecalculate": "Tính lại tuyến",
+  "indoorNavDismiss": "Bỏ qua",
+  "indoorNavBeaconOff": "Bật quét beacon để app gợi ý mốc gần bạn (không bắt buộc).",
+  "indoorNavStartScan": "Bật quét",
+  "indoorNavBeaconWaiting": "Đang dò mốc beacon gần bạn…",
+  "indoorNavRouteSummary": "Tuyến qua {nodes} điểm · {checkpoints} mốc beacon",
+  "@indoorNavRouteSummary": {
+    "placeholders": {
+      "nodes": {
+        "type": "int"
+      },
+      "checkpoints": {
+        "type": "int"
+      }
+    }
+  },
+  "indoorNavRouteNote": "Tuyến vẽ theo sơ đồ, không phải chỉ dẫn từng bước.",
+  "indoorNavChangeStart": "Đổi điểm bắt đầu",
+  "indoorNavCheckpointFallback": "beacon",
+  "indoorNavUnknownPlace": "Không xác định được điểm tham quan của hiện vật này.",
+  "indoorNavStartLabel": "Điểm bắt đầu",
+  "indoorNavDestinationLabel": "Hiện vật",
+  "indoorNavStartFromNode": "Điểm đã chọn trên sơ đồ",
+  "indoorNavStartFromBeacon": "Mốc {name}",
+  "@indoorNavStartFromBeacon": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "indoorNavLocation": "Hiện vật ở khu vực {zone} · {floor}",
+  "@indoorNavLocation": {
+    "placeholders": {
+      "zone": {
+        "type": "String"
+      },
+      "floor": {
+        "type": "String"
+      }
+    }
+  },
+  "indoorNavLocationZone": "Hiện vật ở khu vực {zone}",
+  "@indoorNavLocationZone": {
+    "placeholders": {
+      "zone": {
+        "type": "String"
+      }
+    }
+  },
+  "openingHoursLine": "Giờ mở cửa: {time} ({days})",
+  "@openingHoursLine": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      },
+      "days": {
+        "type": "String"
+      }
+    }
+  },
+  "openingHoursEveryDay": "mọi ngày",
+  "openingHoursPassRule": "Gói có hiệu lực đến giờ đóng cửa trong ngày. Mua ngoài giờ thì gói có hiệu lực từ lần mở cửa kế tiếp.",
+  "directionsTitle": "Chỉ đường",
+  "directionsEntryTitle": "Chỉ đường tới hiện vật",
+  "directionsEntrySubtitle": "Chọn hiện vật để xem khu vực, tầng và đường đi",
+  "directionsHint": "Chọn hiện vật bạn muốn tới. Ứng dụng sẽ cho biết hiện vật ở khu vực nào, tầng nào và vẽ đường đi trên sơ đồ.",
+  "directionsSearchHint": "Tìm hiện vật, khu vực…",
+  "directionsEmpty": "Chưa có hiện vật nào có vị trí để chỉ đường.",
+  "directionsNoResults": "Không tìm thấy hiện vật phù hợp.",
+  "indoorNavLockTitle": "Chỉ đường cần gói đầy đủ",
+  "indoorNavLockMessage": "Mở khoá gói đầy đủ của địa điểm này để xem đường đi tới hiện vật trên sơ đồ."
 }

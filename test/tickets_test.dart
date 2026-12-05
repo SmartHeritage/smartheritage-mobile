@@ -1,4 +1,4 @@
-import 'dart:convert';
+﻿import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -169,7 +169,7 @@ void main() {
     backend.orderStatus = 'PAID';
     await tester.pump(const Duration(seconds: 1));
     await settle(tester);
-    expect(find.text('Bạn đã có vé'), findsOneWidget);
+    expect(find.text('Bạn đã có gói đầy đủ'), findsOneWidget);
     expect(find.text('Không có hạn sử dụng'), findsOneWidget);
     expect(find.textContaining('Thanh toán 50.000'), findsNothing);
     await close(tester);
@@ -209,7 +209,7 @@ void main() {
     await tester.tap(find.textContaining('Thanh toán 50.000'));
     await settle(tester);
 
-    expect(find.textContaining('mua vé tại quầy'), findsOneWidget);
+    expect(find.textContaining('chưa mở thanh toán trực tuyến cho gói đầy đủ'), findsOneWidget);
     expect(opened, isEmpty);
     expect(find.textContaining('Thanh toán 50.000'), findsOneWidget);
     await close(tester);
@@ -248,7 +248,7 @@ void main() {
     await tester.tap(find.textContaining('Thanh toán 50.000'));
     await settle(tester);
 
-    expect(find.textContaining('liên hệ quầy vé'), findsOneWidget);
+    expect(find.textContaining('liên hệ bộ phận hỗ trợ'), findsOneWidget);
     expect(opened, isEmpty);
     await close(tester);
   });
@@ -256,7 +256,7 @@ void main() {
   testWidgets('địa điểm không bán vé thì báo miễn phí', (tester) async {
     backend.selling = {};
     await openPurchase(tester);
-    expect(find.textContaining('tham quan miễn phí'), findsOneWidget);
+    expect(find.textContaining('Địa điểm này miễn phí'), findsOneWidget);
     expect(find.textContaining('Thanh toán'), findsNothing);
     await close(tester);
   });
@@ -281,7 +281,7 @@ void main() {
       expect(top('Bảo tàng Huế'), lessThan(top('Đại học FPT')));
       expect(top('Hoàng thành'), lessThan(top('Đại học FPT')));
       expect(find.text('50.000 ₫'), findsOneWidget);
-      expect(find.text('Đã có vé'), findsOneWidget);
+      expect(find.text('Đã mở khoá'), findsOneWidget);
       expect(find.text('Miễn phí'), findsOneWidget);
     },
   );

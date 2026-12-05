@@ -11,6 +11,7 @@ import '../../services/api_client.dart';
 import '../../services/device_id.dart';
 import '../../state/beacon_scan_state.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/opening_hours_note.dart';
 import 'payment_webview_screen.dart';
 import 'ticket_widgets.dart';
 
@@ -286,7 +287,10 @@ class _TicketPurchaseScreenState extends State<TicketPurchaseScreen>
       ];
     }
     if (_pass case final pass?) {
-      return [TicketPassCard(pass: pass, package: _package)];
+      return [
+        TicketPassCard(pass: pass, package: _package),
+        OpeningHoursNote(tourismAreaId: widget.area.id),
+      ];
     }
     final package = _package;
     if (package == null) {
@@ -300,6 +304,7 @@ class _TicketPurchaseScreenState extends State<TicketPurchaseScreen>
     final order = _order;
     return [
       TicketPackageCard(package: package),
+      OpeningHoursNote(tourismAreaId: widget.area.id),
       const SizedBox(height: 16),
       if (order == null) ...[
         ElevatedButton.icon(

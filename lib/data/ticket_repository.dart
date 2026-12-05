@@ -56,9 +56,12 @@ class SitePass {
   final DateTime? activatedAt;
   final DateTime? expiresAt;
 
-  /// Cùng điều kiện với `canUseExperience` của backend.
+  /// Cùng điều kiện với `canUseExperience` của backend. Gói mua ngoài giờ mở
+  /// cửa chỉ có hiệu lực từ lần mở cửa kế tiếp (`activatedAt` ở tương lai).
   bool isActiveAt(DateTime now) =>
-      status == 'ACTIVE' && (expiresAt == null || expiresAt!.isAfter(now));
+      status == 'ACTIVE' &&
+      (activatedAt == null || !activatedAt!.isAfter(now)) &&
+      (expiresAt == null || expiresAt!.isAfter(now));
 }
 
 enum PaymentOrderStatus { pending, paid, cancelled }

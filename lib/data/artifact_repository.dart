@@ -3,13 +3,34 @@ import 'package:flutter/foundation.dart';
 import '../l10n/l10n.dart';
 import '../services/api_client.dart';
 import 'attraction.dart';
-import 'mock_data.dart';
+import 'mock_data.dart' show Artifact;
+
+/// Trạng thái tải danh mục hiện vật — màn hình dựa vào đây để hiện vòng chờ,
+/// "chưa có hiện vật" hay "lỗi + thử lại".
+enum ArtifactLoadStatus {
+  /// Chưa gọi backend lần nào.
+  idle,
+
+  /// Đang gọi `GET /artifacts`.
+  loading,
+
+  /// Backend trả danh sách có hiện vật.
+  success,
+
+  /// Backend trả danh sách rỗng (chưa có hiện vật PUBLISHED).
+  empty,
+
+  /// Lần tải gần nhất hỏng (mất mạng, 4xx/5xx, dữ liệu sai). Dữ liệu THẬT của
+  /// lần tải thành công trước (nếu có) vẫn giữ trong [ArtifactRepository.artifacts].
+  error,
+}
 
 /// Nguồn hiện vật, điểm tham quan và khu du lịch cho toàn app.
 ///
-/// Khởi đầu bằng [MockData] để màn hình đầu tiên không bao giờ trống, rồi
-/// [refresh] thay bằng dữ liệu thật. Mất mạng thì giữ nguyên mock và bật
-/// [isOffline] — app vẫn tham quan được, chỉ là dữ liệu cũ.
+/// Khởi đầu RỖNG — không còn dữ liệu mock (2026-12-02): hiện vật nào thấy
+/// trên app cũng là hiện vật backend trả về. [refresh] hỏng thì giữ nguyên
+/// danh sách thật đã tải trước đó (bộ nhớ đệm, không phải mock) và chuyển
+/// [status] sang [ArtifactLoadStatus.error] để màn hình mời thử lại.
 class ArtifactRepository extends ChangeNotifier {
   ArtifactRepository({ApiClient? api}) : _api = api ?? ApiClient.instance;
 
@@ -23,13 +44,15 @@ class ArtifactRepository extends ChangeNotifier {
 
   final ApiClient _api;
 
-  List<Artifact> _artifacts = MockData.artifacts;
+  List<Artifact> _artifacts = const [];
   List<Attraction> _attractions = const [];
   List<TourismArea> _areas = const [];
   List<String> _availableLanguages = const [];
   bool _isLoading = false;
   bool _isOffline = false;
   bool _loadedOnce = false;
+  ArtifactLoadStatus _status = ArtifactLoadStatus.idle;
+  String? _lastError;
 
   /// Ngôn ngữ khách chọn, gửi kèm `?language=` để backend trả nội dung và
   /// thuyết minh đúng thứ tiếng. `null` thì backend tự dùng ngôn ngữ ưa thích
@@ -65,14 +88,20 @@ class ArtifactRepository extends ChangeNotifier {
 
   bool get isLoading => _isLoading;
 
-  /// Đang hiển thị dữ liệu mock vì không gọi được backend.
+  /// Lần tải gần nhất hỏng vì không gọi được server (mất mạng, timeout).
   bool get isOffline => _isOffline;
+
+  /// Trạng thái tải danh mục, xem [ArtifactLoadStatus].
+  ArtifactLoadStatus get status => _status;
+
+  /// Câu lỗi (đã dịch) của lần tải hỏng gần nhất, `null` khi không lỗi.
+  String? get lastError => _lastError;
 
   /// Tra theo id, `null` nếu không có.
   ///
-  /// Id lưu dưới máy (yêu thích, lịch sử tham quan) là id của lần chạy trước —
-  /// sau khi chuyển sang UUID của backend thì có thể không còn khớp. Bên gọi
-  /// phải bỏ qua những id lạ chứ đừng hiển thị nhầm hiện vật khác.
+  /// Không có hàm nào "lấy đại hiện vật đầu danh sách" nữa: id lạ (hiện vật đã
+  /// gỡ, id của lần chạy trước, danh mục chưa tải) thì bên gọi phải báo không
+  /// tìm thấy chứ đừng hiển thị nhầm hiện vật khác.
   Artifact? tryById(String id) {
     for (final a in _artifacts) {
       if (a.id == id) return a;
@@ -80,26 +109,55 @@ class ArtifactRepository extends ChangeNotifier {
     return null;
   }
 
-  /// Dùng khi bắt buộc phải có một hiện vật để hiển thị (mở từ thông báo,
-  /// từ beacon). Không tìm thấy thì lấy hiện vật đầu danh sách.
-  Artifact byId(String id) =>
-      tryById(id) ??
-      (_artifacts.isEmpty ? MockData.artifacts.first : _artifacts.first);
+  /// Dựng [Artifact] từ JSON hiện vật backend trả ở route khác `GET
+  /// /artifacts` (vd. `POST /scans/qr`), kèm tên điểm tham quan đã biết.
+  Artifact artifactFromJson(Map<String, dynamic> json) => Artifact.fromJson(
+    json,
+    attractionNames: {
+      for (final a in _attractions)
+        if (a.name.isNotEmpty) a.id: a.name,
+    },
+  );
+
+  /// Khu du lịch chứa hiện vật [artifactId] (qua điểm tham quan), `null` nếu
+  /// không rõ — vd. để mở đúng màn mua vé khi backend báo cần vé.
+  TourismArea? areaOfArtifact(String artifactId) {
+    final areaId = areaIdOf(tryById(artifactId)?.attractionId);
+    if (areaId == null) return null;
+    for (final area in _areas) {
+      if (area.id == areaId) return area;
+    }
+    return null;
+  }
 
   /// Nạp sẵn danh sách cho widget test, không đụng mạng.
   @visibleForTesting
-  void setArtifactsForTest(List<Artifact> artifacts) {
+  void setArtifactsForTest(
+    List<Artifact> artifacts, {
+    List<Attraction>? attractions,
+    List<TourismArea>? areas,
+  }) {
     _artifacts = artifacts;
+    if (attractions != null) _attractions = attractions;
+    if (areas != null) _areas = areas;
     _loadedOnce = true;
+    _status = artifacts.isEmpty
+        ? ArtifactLoadStatus.empty
+        : ArtifactLoadStatus.success;
+    _lastError = null;
     notifyListeners();
   }
 
-  /// Trả về dữ liệu mock ban đầu sau mỗi test.
+  /// Trả về trạng thái rỗng ban đầu sau mỗi test.
   @visibleForTesting
   void resetForTest() {
-    _artifacts = MockData.artifacts;
+    _artifacts = const [];
+    _attractions = const [];
+    _areas = const [];
     _loadedOnce = false;
     _isOffline = false;
+    _status = ArtifactLoadStatus.idle;
+    _lastError = null;
   }
 
   /// Tải lần đầu; gọi lại nhiều lần không tốn thêm request.
@@ -110,6 +168,7 @@ class ArtifactRepository extends ChangeNotifier {
 
   Future<void> refresh() async {
     _isLoading = true;
+    _status = ArtifactLoadStatus.loading;
     notifyListeners();
     try {
       // Backend đã bỏ Zone (`GET /zones` giờ là 404); nhóm hiện vật bây giờ là
@@ -144,7 +203,10 @@ class ArtifactRepository extends ChangeNotifier {
             .toList();
       }
 
-      if (rawArtifacts is List && rawArtifacts.isNotEmpty) {
+      if (rawArtifacts is! List) {
+        throw ApiException(appStrings.invalidServerData);
+      }
+      {
         final maps = rawArtifacts.whereType<Map<String, dynamic>>().toList();
         _artifacts = maps
             .map((j) => Artifact.fromJson(j, attractionNames: attractionNames))
@@ -158,14 +220,40 @@ class ArtifactRepository extends ChangeNotifier {
 
       _isOffline = false;
       _loadedOnce = true;
+      _lastError = null;
+      _status = _artifacts.isEmpty
+          ? ArtifactLoadStatus.empty
+          : ArtifactLoadStatus.success;
     } on ApiException catch (e) {
-      // Lỗi mạng: giữ nguyên dữ liệu đang có. Lỗi 4xx/5xx cũng vậy — không có
-      // lý do gì để xoá trắng màn hình vì một lần gọi hỏng.
+      // Lỗi mạng hay 4xx/5xx: giữ nguyên dữ liệu THẬT đang có (nếu từng tải
+      // được) — không xoá trắng màn hình vì một lần gọi hỏng, nhưng cũng
+      // không bao giờ rơi về dữ liệu mock.
       _isOffline = e.isNetwork;
+      _lastError = e.message;
+      _status = ArtifactLoadStatus.error;
     } finally {
       _isLoading = false;
       notifyListeners();
+      if (_reloadAfterLoad) {
+        _reloadAfterLoad = false;
+        await refresh();
+      }
     }
+  }
+
+  /// Phiên vừa đổi trong lúc đang tải → tải lại ngay khi xong.
+  bool _reloadAfterLoad = false;
+
+  /// RELEASE-BE-02: chi tiết, audio, video của hiện vật trả theo quyền của tài
+  /// khoản (khách/không vé chỉ có teaser). Đăng nhập, khôi phục phiên, đăng
+  /// xuất hay hết phiên đều phải tải lại danh sách, để người vừa đăng nhập
+  /// nghe được ngay và người sau không thấy nội dung của tài khoản cũ.
+  Future<void> reloadForSession() async {
+    if (_isLoading) {
+      _reloadAfterLoad = true;
+      return;
+    }
+    if (_loadedOnce) await refresh();
   }
 
   /// Sơ đồ của một điểm tham quan: beacon và hiện vật kèm vị trí trên sơ đồ
@@ -214,6 +302,23 @@ class ArtifactRepository extends ChangeNotifier {
             caption: m['caption'] as String?,
           ),
     ];
+  }
+
+  /// Hiện vật không có `audioUrl` vì chưa có bản thu, hay vì tài khoản chưa có
+  /// quyền (FE-R01-M4)? Catalog chỉ xoá `audioUrl`/mô tả, không gửi cờ riêng;
+  /// `GET /artifacts/:id` dùng cùng kiểm tra quyền và trả 403 khi thiếu SitePass
+  /// → hỏi lại route có sẵn đó thay vì tự đoán ở app. `false` khi đọc được hoặc
+  /// không xác định (mất mạng, hiện vật mock…) — giữ thông báo cũ.
+  Future<bool> isContentLocked(String artifactId) async {
+    if (!_uuid.hasMatch(artifactId)) return false;
+    try {
+      await _api.get('/artifacts/$artifactId');
+      return false;
+    } on ApiException catch (e) {
+      return e.statusCode == 403;
+    } on Exception {
+      return false;
+    }
   }
 
   static final _uuid = RegExp(

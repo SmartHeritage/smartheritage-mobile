@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:smartheritage/data/artifact_repository.dart';
 import 'package:smartheritage/data/mock_data.dart';
 import 'package:smartheritage/screens/home/home_screen.dart';
 import 'package:smartheritage/widgets/app_sidebar.dart';
@@ -21,6 +22,13 @@ Future<void> _search(WidgetTester tester, String q) async {
 }
 
 void main() {
+  setUp(() {
+    // Danh mục không còn tự có mock (2026-12-02) → nạp tường minh 5 hiện vật
+    // mẫu mà test này dựa vào.
+    ArtifactRepository.instance.setArtifactsForTest(MockData.artifacts);
+  });
+  tearDown(ArtifactRepository.instance.resetForTest);
+
   testWidgets('không có nút filter ở ô search', (tester) async {
     await tester.pumpWidget(_harness());
 

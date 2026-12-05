@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../data/artifact_repository.dart';
 import '../../data/mock_data.dart';
+import '../../l10n/l10n.dart';
 import '../../state/notification_state.dart';
 import '../../theme/app_theme.dart';
 import '../artifact/artifact_detail_screen.dart';
@@ -52,7 +53,16 @@ class NotificationScreen extends StatelessWidget {
     NotificationController.instance.markRead(item.id);
     final artifactId = item.artifactId;
     if (artifactId == null) return;
-    openArtifactDetail(context, ArtifactRepository.instance.byId(artifactId));
+    // Thông báo mẫu trỏ id mock ('a1'…) — không có trong danh mục thật thì báo
+    // không tìm thấy, không mở nhầm hiện vật khác.
+    final artifact = ArtifactRepository.instance.tryById(artifactId);
+    if (artifact == null) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(errorSnackBar(context.l10n.artifactNotFound));
+      return;
+    }
+    openArtifactDetail(context, artifact);
   }
 }
 

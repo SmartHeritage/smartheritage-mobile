@@ -10,6 +10,7 @@ import '../../state/notification_state.dart';
 import '../../state/visit_history_state.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/artifact_widgets.dart';
+import '../../widgets/catalog_status_view.dart';
 import '../artifact/artifact_detail_screen.dart';
 import '../history/history_screen.dart';
 import '../notification/notification_screen.dart';
@@ -117,9 +118,9 @@ class _HomeScreenState extends State<HomeScreen> {
         physics: const AlwaysScrollableScrollPhysics(),
         children: [
           _buildHeader(context),
-          if (ArtifactRepository.instance.isOffline) ...[
+          if (CatalogStaleBanner.shouldShow(ArtifactRepository.instance)) ...[
             const SizedBox(height: 12),
-            _buildOfflineBanner(),
+            CatalogStaleBanner(repository: ArtifactRepository.instance),
           ],
           const SizedBox(height: 20),
           _buildSearchBar(),
@@ -132,7 +133,9 @@ class _HomeScreenState extends State<HomeScreen> {
           ] else
             SectionHeader(title: 'Kết quả tìm kiếm (${results.length})'),
           const SizedBox(height: 12),
-          if (searching && results.isEmpty)
+          if (CatalogStatusView.shouldShow(ArtifactRepository.instance))
+            CatalogStatusView(repository: ArtifactRepository.instance)
+          else if (searching && results.isEmpty)
             _buildNoResults()
           else
             for (final artifact in results) ...[
@@ -141,40 +144,6 @@ class _HomeScreenState extends State<HomeScreen> {
             ],
         ],
         ),
-      ),
-    );
-  }
-
-  /// Báo cho khách biết đang xem dữ liệu đóng gói sẵn, không phải dữ liệu mới
-  /// nhất — kéo xuống để thử tải lại.
-  Widget _buildOfflineBanner() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceTint,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppColors.divider),
-      ),
-      child: Row(
-        children: [
-          const Icon(Icons.cloud_off, size: 18, color: AppColors.textSecondary),
-          const SizedBox(width: 8),
-          const Expanded(
-            child: Text(
-              'Chưa kết nối được máy chủ — đang xem dữ liệu sẵn có.',
-              style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary),
-            ),
-          ),
-          TextButton(
-            onPressed: ArtifactRepository.instance.refresh,
-            style: TextButton.styleFrom(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              minimumSize: Size.zero,
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            ),
-            child: const Text('Thử lại', style: TextStyle(fontSize: 12.5)),
-          ),
-        ],
       ),
     );
   }
@@ -479,11 +448,35 @@ class BeaconDetectedSheet extends StatelessWidget {
 /// tiếng, kèm nút loa để khách tự quyết.
 /// Beacon bắt được hiện vật nhưng admin chưa tải bản thu lên. Nói thẳng ra
 /// thay vì hiện thanh "đang phát" rồi im lặng.
-class _BeaconNoAudioNotice extends StatelessWidget {
-  const _BeaconNoAudioNotice();
+class _BeaconNoAudioNotice extends StatefulWidget {
+  const _BeaconNoAudioNotice({required this.artifact});
+
+  final Artifact artifact;
+
+  @override
+  State<_BeaconNoAudioNotice> createState() => _BeaconNoAudioNoticeState();
+}
+
+class _BeaconNoAudioNoticeState extends State<_BeaconNoAudioNotice> {
+  // FE-R01-M4: backend ẩn audioUrl khi khách chưa có SitePass — hỏi lại
+  // GET /artifacts/:id (403 = cần vé) để không nói nhầm "chưa có bản thuyết minh".
+  late final Future<bool> _locked = AuthController.instance.isLoggedIn
+      ? ArtifactRepository.instance.isContentLocked(widget.artifact.id)
+      : Future.value(false);
 
   @override
   Widget build(BuildContext context) {
+    return FutureBuilder<bool>(
+      future: _locked,
+      builder: (context, snap) => _box(
+        snap.data == true
+            ? context.l10n.audioSitePassRequired
+            : 'Hiện vật này chưa có bản thuyết minh',
+      ),
+    );
+  }
+
+  Widget _box(String text) {
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
       decoration: BoxDecoration(
@@ -492,14 +485,14 @@ class _BeaconNoAudioNotice extends StatelessWidget {
         border: Border.all(color: AppColors.divider),
       ),
       child: Row(
-        children: const [
-          Icon(Icons.headset_off_outlined,
+        children: [
+          const Icon(Icons.headset_off_outlined,
               color: AppColors.textSecondary, size: 22),
-          SizedBox(width: 10),
+          const SizedBox(width: 10),
           Expanded(
             child: Text(
-              'Hiện vật này chưa có bản thuyết minh',
-              style: TextStyle(
+              text,
+              style: const TextStyle(
                 color: AppColors.textPrimary,
                 fontWeight: FontWeight.w700,
                 fontSize: 14.5,
@@ -618,7 +611,9 @@ class _BeaconAudioStatus extends StatelessWidget {
       // trạng thái đang phát.
       listenable: Listenable.merge([controller, AuthController.instance]),
       builder: (context, _) {
-        if (!artifact.hasAudio) return const _BeaconNoAudioNotice();
+        if (!artifact.hasAudio) {
+          return _BeaconNoAudioNotice(artifact: artifact);
+        }
         if (!AuthController.instance.isLoggedIn) {
           return _BeaconLoginToListen(artifact: artifact);
         }

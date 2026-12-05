@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:smartheritage/data/artifact_repository.dart';
 import 'package:smartheritage/data/mock_data.dart';
 import 'package:smartheritage/screens/auth/login_screen.dart';
 import 'package:smartheritage/screens/home/home_screen.dart';
@@ -23,7 +24,13 @@ void main() {
 
   // Controller là singleton giữ trong bộ nhớ → về trạng thái gốc trước mỗi
   // test, không thì test sau thấy dữ liệu đã đọc của test trước.
-  setUp(store.reset);
+  setUp(() {
+    store.reset();
+    // Danh mục không còn tự có mock (2026-12-02) → nạp tường minh 5 hiện vật
+    // mẫu mà test này dựa vào.
+    ArtifactRepository.instance.setArtifactsForTest(MockData.artifacts);
+  });
+  tearDown(ArtifactRepository.instance.resetForTest);
 
   testWidgets('badge hiện số thông báo chưa đọc', (tester) async {
     await tester.pumpWidget(_harness());

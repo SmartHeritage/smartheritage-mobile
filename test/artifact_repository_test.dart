@@ -179,10 +179,12 @@ void main() {
   });
 
   group('ArtifactRepository', () {
-    test('trước khi tải thì đã có sẵn dữ liệu mock để vẽ', () {
+    // 2026-12-02: bỏ mock fallback — kho khởi đầu rỗng, trạng thái idle.
+    test('trước khi tải thì rỗng, không có dữ liệu mock', () {
       final repo = _repo(MockClient((_) async => http.Response('[]', 200)));
 
-      expect(repo.artifacts, same(MockData.artifacts));
+      expect(repo.artifacts, isEmpty);
+      expect(repo.status, ArtifactLoadStatus.idle);
       expect(repo.attractions, isEmpty);
       expect(repo.isOffline, isFalse);
     });
@@ -226,27 +228,35 @@ void main() {
       expect(repo.attractions, isEmpty);
     });
 
-    test('mất mạng thì giữ dữ liệu mock và bật cờ isOffline', () async {
+    // 2026-12-02: lỗi không còn rơi về mock — trạng thái error, danh sách
+    // rỗng nếu chưa từng tải được.
+    test('mất mạng lần đầu: rỗng, status error, bật cờ isOffline', () async {
       final repo = _repo(MockClient((_) async {
         throw const SocketException('connection refused');
       }));
 
       await repo.refresh();
 
-      expect(repo.artifacts, same(MockData.artifacts));
+      expect(repo.artifacts, isEmpty);
+      expect(repo.status, ArtifactLoadStatus.error);
+      expect(repo.lastError, isNotNull);
       expect(repo.isOffline, isTrue);
     });
 
-    test('lỗi 500 thì giữ dữ liệu cũ nhưng không coi là offline', () async {
+    test('lỗi 500 lần đầu: rỗng, status error, không coi là offline',
+        () async {
       final repo = _repo(MockClient((_) async => _json({'message': 'boom'}, 500)));
 
       await repo.refresh();
 
-      expect(repo.artifacts, same(MockData.artifacts));
+      expect(repo.artifacts, isEmpty);
+      expect(repo.status, ArtifactLoadStatus.error);
       expect(repo.isOffline, isFalse);
     });
 
-    test('tryById trả null cho id lạ, byId thì rơi về hiện vật đầu', () async {
+    // Thay test cũ "byId rơi về hiện vật đầu": byId đã bị bỏ vì mở nhầm
+    // hiện vật khác là sai — id lạ phải là "không tìm thấy".
+    test('tryById trả null cho id lạ, không rơi về hiện vật khác', () async {
       final repo = _repo(MockClient((req) async {
         if (req.url.path.endsWith('/attractions')) return _json([]);
         return _json([_apiArtifact()]);
@@ -255,7 +265,128 @@ void main() {
 
       expect(repo.tryById('uuid-1')?.name, 'Trống đồng Đông Sơn');
       expect(repo.tryById('a1'), isNull);
-      expect(repo.byId('a1').id, 'uuid-1');
+      expect(repo.tryById(''), isNull);
+    });
+
+    group('trạng thái tải (không còn mock fallback)', () {
+      test('có dữ liệu → success', () async {
+        final repo = _repo(MockClient((req) async {
+          if (req.url.path.endsWith('/artifacts')) return _json([_apiArtifact()]);
+          return _json([]);
+        }));
+        final seen = <ArtifactLoadStatus>[];
+        repo.addListener(() => seen.add(repo.status));
+
+        await repo.refresh();
+
+        expect(seen.first, ArtifactLoadStatus.loading);
+        expect(repo.status, ArtifactLoadStatus.success);
+        expect(repo.artifacts.single.id, 'uuid-1');
+        expect(repo.lastError, isNull);
+      });
+
+      test('backend trả [] → empty, danh sách rỗng (không mock)', () async {
+        final repo = _repo(MockClient((_) async => _json([])));
+
+        await repo.refresh();
+
+        expect(repo.status, ArtifactLoadStatus.empty);
+        expect(repo.artifacts, isEmpty);
+        expect(repo.artifacts.any((a) => a.id == 'a1'), isFalse);
+      });
+
+      test('đang có dữ liệu thật, backend chuyển sang [] → empty', () async {
+        var list = [_apiArtifact()];
+        final repo = _repo(MockClient((req) async {
+          if (req.url.path.endsWith('/artifacts')) return _json(list);
+          return _json([]);
+        }));
+        await repo.refresh();
+        list = [];
+        await repo.refresh();
+
+        expect(repo.status, ArtifactLoadStatus.empty);
+        expect(repo.artifacts, isEmpty);
+      });
+
+      test('tải lại hỏng: giữ dữ liệu THẬT đã tải, status error', () async {
+        var down = false;
+        final repo = _repo(MockClient((req) async {
+          if (down) throw const SocketException('offline');
+          if (req.url.path.endsWith('/artifacts')) return _json([_apiArtifact()]);
+          return _json([]);
+        }));
+        await repo.refresh();
+        down = true;
+        await repo.refresh();
+
+        expect(repo.status, ArtifactLoadStatus.error);
+        expect(repo.isOffline, isTrue);
+        expect(repo.artifacts.single.id, 'uuid-1');
+      });
+
+      test('tải lại sau lỗi thành công thì về success', () async {
+        var down = true;
+        final repo = _repo(MockClient((req) async {
+          if (down) return _json({'message': 'boom'}, 503);
+          if (req.url.path.endsWith('/artifacts')) return _json([_apiArtifact()]);
+          return _json([]);
+        }));
+        await repo.refresh();
+        expect(repo.status, ArtifactLoadStatus.error);
+        expect(repo.artifacts, isEmpty);
+
+        down = false;
+        await repo.refresh();
+        expect(repo.status, ArtifactLoadStatus.success);
+        expect(repo.lastError, isNull);
+      });
+
+      test('payload không phải danh sách → error, không vỡ', () async {
+        final repo = _repo(MockClient((req) async {
+          if (req.url.path.endsWith('/artifacts')) return _json({'oops': 1});
+          return _json([]);
+        }));
+
+        await repo.refresh();
+
+        expect(repo.status, ArtifactLoadStatus.error);
+        expect(repo.artifacts, isEmpty);
+      });
+
+      test('ensureLoaded thử lại khi lần trước hỏng', () async {
+        var calls = 0;
+        final repo = _repo(MockClient((req) async {
+          if (req.url.path.endsWith('/artifacts')) {
+            calls++;
+            if (calls == 1) throw const SocketException('offline');
+            return _json([_apiArtifact()]);
+          }
+          return _json([]);
+        }));
+
+        await repo.ensureLoaded();
+        await repo.ensureLoaded();
+
+        expect(calls, 2);
+        expect(repo.status, ArtifactLoadStatus.success);
+      });
+    });
+
+    test('areaOfArtifact: hiện vật → điểm tham quan → khu du lịch', () async {
+      final repo = _repo(MockClient((req) async {
+        if (req.url.path.endsWith('/attractions')) return _json(_attractions);
+        if (req.url.path.endsWith('/tourism-areas')) {
+          return _json([
+            {'id': 'area-1', 'name': 'Hoàng thành'},
+          ]);
+        }
+        return _json([_apiArtifact()]);
+      }));
+      await repo.refresh();
+
+      expect(repo.areaOfArtifact('uuid-1')?.id, 'area-1');
+      expect(repo.areaOfArtifact('unknown'), isNull);
     });
 
     test('ensureLoaded chỉ gọi mạng một lần', () async {

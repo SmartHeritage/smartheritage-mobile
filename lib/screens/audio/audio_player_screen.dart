@@ -235,12 +235,14 @@ class _AudioPlayerScreenState extends State<AudioPlayerScreen> {
   /// thì chiếm 0 chỗ, giữ nguyên bố cục cũ.
   Widget _statusLine(Artifact artifact, bool active) {
     final String? message;
-    if (!artifact.hasAudio) {
-      message = context.l10n.audioNoRecording;
-    } else if (active && _controller.isLoading) {
+    // Lỗi của chính hiện vật đang mở đứng trước: với hiện vật không có bản
+    // thu, controller đã nói rõ "chưa có" hay "cần vé" (FE-R01-M4).
+    if (active && _controller.isLoading) {
       message = context.l10n.audioLoading;
     } else if (active && _controller.error != null) {
       message = _controller.error;
+    } else if (!artifact.hasAudio) {
+      message = context.l10n.audioNoRecording;
     } else {
       message = null;
     }

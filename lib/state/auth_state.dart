@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../data/artifact_repository.dart';
 import '../data/favorite_repository.dart';
 import '../l10n/l10n.dart';
 import '../screens/auth/complete_phone_screen.dart';
@@ -9,6 +10,7 @@ import '../screens/auth/login_screen.dart';
 import '../services/api_client.dart';
 import '../services/google_auth.dart';
 import '../services/token_store.dart';
+import 'audio_player_state.dart';
 
 /// Người dùng đang đăng nhập, dựng từ `GET /auth/me`.
 class AppUser {
@@ -72,7 +74,17 @@ class AuthController extends ChangeNotifier {
   AuthController({ApiClient? api}) : _api = api ?? ApiClient.instance {
     // Refresh token chết (hết hạn hoặc bị thu hồi) → về khách ngay, không để
     // UI đứng ở trạng thái "đã đăng nhập" mà mọi request đều 401.
-    _api.onSessionExpired = _clearSession;
+    _api.onSessionExpired = () {
+      _clearSession();
+      _afterSignOut();
+    };
+  }
+
+  /// Sau khi token đã xoá: dừng audio của tài khoản cũ và tải lại danh sách
+  /// hiện vật theo quyền khách (RELEASE-BE-02 — không giữ nội dung đã mở khoá).
+  void _afterSignOut() {
+    AudioPlayerController.stopForSessionChange();
+    unawaited(ArtifactRepository.instance.reloadForSession());
   }
 
   static AuthController _instance = AuthController();
@@ -110,6 +122,8 @@ class AuthController extends ChangeNotifier {
       if (data is Map<String, dynamic>) {
         _user = AppUser.fromJson(data);
         notifyListeners();
+        // Danh sách có thể đã tải bằng quyền khách trước khi phiên kịp khôi phục.
+        unawaited(ArtifactRepository.instance.reloadForSession());
         await FavoriteRepository.instance.load();
       }
     } on ApiException {
@@ -262,13 +276,17 @@ class AuthController extends ChangeNotifier {
     _clearSession();
     // Không chờ: plugin Google treo thì người dùng vẫn phải ra được.
     unawaited(GoogleAuth.instance.signOut());
-    if (refreshToken == null) return;
+    if (refreshToken == null) {
+      _afterSignOut();
+      return;
+    }
     try {
       await _api.post('/auth/logout', body: {'refreshToken': refreshToken});
     } on ApiException {
       // Bỏ qua: token sẽ tự hết hạn.
     }
     await TokenStore.instance.clear();
+    _afterSignOut();
   }
 
   Future<void> _applyTokens(dynamic data) async {
@@ -284,6 +302,8 @@ class AuthController extends ChangeNotifier {
       _user = AppUser.fromJson(rawUser);
     }
     notifyListeners();
+    // Chi tiết/audio mở khoá theo vé của tài khoản vừa đăng nhập (RELEASE-BE-02).
+    unawaited(ArtifactRepository.instance.reloadForSession());
     // Yêu thích thuộc về tài khoản — có phiên rồi mới kéo về được.
     await FavoriteRepository.instance.load();
   }

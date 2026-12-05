@@ -16,6 +16,7 @@ class ApiException implements Exception {
     this.statusCode,
     this.isNetwork = false,
     this.code,
+    this.detailCode,
   });
 
   final String message;
@@ -24,6 +25,11 @@ class ApiException implements Exception {
   /// Mã lỗi máy đọc của backend (vd. `PAY2S_DISABLED`), nếu body có trường
   /// `code` dạng chuỗi. Phần lớn route chỉ trả `message`.
   final String? code;
+
+  /// Mã lỗi máy đọc trong `details[0].code` (vd. `SITE_PASS_REQUIRED`,
+  /// `INDOOR_NO_ROUTE` của chỉ đường trong nhà), nếu body có. Tách khỏi
+  /// [code] để không đổi nghĩa của [code] ở các route đã dùng nó.
+  final String? detailCode;
 
   /// `true` khi không gọi tới được server (mất mạng, server chưa bật, timeout).
   /// Bên gọi dùng cờ này để quyết định có rơi về dữ liệu mock hay không.
@@ -152,9 +158,26 @@ class ApiClient {
       final code = parsed is Map && parsed['code'] is String
           ? parsed['code'] as String
           : null;
-      throw ApiException(message, statusCode: status, code: code);
+      throw ApiException(
+        message,
+        statusCode: status,
+        code: code,
+        detailCode: _firstDetailCode(parsed),
+      );
     }
     return parsed;
+  }
+
+  /// `details[0].code` nếu là chuỗi; mọi dạng khác (thiếu, không phải mảng,
+  /// phần tử không phải object) trả `null`.
+  static String? _firstDetailCode(Object? parsed) {
+    if (parsed is! Map) return null;
+    final details = parsed['details'];
+    if (details is! List || details.isEmpty) return null;
+    final first = details.first;
+    if (first is! Map) return null;
+    final code = first['code'];
+    return code is String && code.isNotEmpty ? code : null;
   }
 
   String _genericError(int status) => switch (status) {
@@ -167,6 +190,87 @@ class ApiClient {
 
   Future<bool> _refreshSession() {
     return _refreshing ??= _doRefresh().whenComplete(() => _refreshing = null);
+  }
+
+  // ---- Media được bảo vệ (RELEASE-BE-02) -----------------------------------
+
+  /// Audio/video trong `/uploads/audio|video/` của CHÍNH backend API cần
+  /// `Authorization: Bearer` (kể cả khi tua — mỗi request Range). Host khác
+  /// không bao giờ nhận token.
+  bool isProtectedMediaUrl(String url) {
+    final u = Uri.tryParse(url);
+    final api = Uri.tryParse(baseUrl);
+    if (u == null || api == null || !u.hasScheme) return false;
+    return u.scheme == api.scheme &&
+        u.host == api.host &&
+        u.port == api.port &&
+        (u.path.startsWith('/uploads/audio/') ||
+            u.path.startsWith('/uploads/video/'));
+  }
+
+  /// Header cho player: chỉ media được bảo vệ mới có Bearer; access token sắp
+  /// hết hạn (≤ 60 s) thì làm mới trước, để player không nhận 401 giữa chừng.
+  /// Rỗng khi không có phiên — player sẽ nhận 401 và [probeMedia] giải thích.
+  Future<Map<String, String>> mediaHeaders(String url) async {
+    if (!isProtectedMediaUrl(url) || !TokenStore.instance.hasSession) {
+      return const {};
+    }
+    if (accessTokenExpiresSoon) await _refreshSession();
+    final token = TokenStore.instance.accessToken;
+    return token == null ? const {} : {'authorization': 'Bearer $token'};
+  }
+
+  /// Đang có phiên và access token hết hạn trong 60 s tới (hoặc không đọc
+  /// được hạn). Khách chưa đăng nhập: luôn `false` — không có gì để làm mới.
+  bool get accessTokenExpiresSoon {
+    if (!TokenStore.instance.hasSession) return false;
+    final exp = _jwtExpiry(TokenStore.instance.accessToken);
+    return exp == null ||
+        exp.isBefore(DateTime.now().add(const Duration(seconds: 60)));
+  }
+
+  static DateTime? _jwtExpiry(String? jwt) {
+    final parts = jwt?.split('.');
+    if (parts == null || parts.length != 3) return null;
+    try {
+      final payload = jsonDecode(
+        utf8.decode(base64Url.decode(base64Url.normalize(parts[1]))),
+      );
+      final exp = payload is Map ? payload['exp'] : null;
+      return exp is int
+          ? DateTime.fromMillisecondsSinceEpoch(exp * 1000)
+          : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Player chỉ báo "không mở được" — hỏi lại backend bằng 1 byte (Range) qua
+  /// phiên hiện có (401 thì refresh một lần) để biết vì sao. Trả mã HTTP;
+  /// `null` khi mất mạng.
+  Future<int?> probeMedia(String url) async {
+    if (!isProtectedMediaUrl(url) || !TokenStore.instance.hasSession) {
+      return null;
+    }
+    Future<int> once() async {
+      final headers = await mediaHeaders(url);
+      final response = await _http
+          .get(Uri.parse(url), headers: {...headers, 'range': 'bytes=0-0'})
+          .timeout(AppConfig.requestTimeout);
+      return response.statusCode;
+    }
+
+    try {
+      var status = await once();
+      if (status == 401 &&
+          TokenStore.instance.hasSession &&
+          await _refreshSession()) {
+        status = await once();
+      }
+      return status;
+    } catch (_) {
+      return null;
+    }
   }
 
   Future<bool> _doRefresh() async {

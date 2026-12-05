@@ -3,8 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:just_audio/just_audio.dart';
 
+import '../data/artifact_repository.dart';
 import '../data/mock_data.dart';
 import '../l10n/l10n.dart';
+import '../services/api_client.dart';
+import 'auth_state.dart';
 
 /// Trạng thái phát thuyết minh dùng chung toàn app.
 ///
@@ -16,7 +19,11 @@ import '../l10n/l10n.dart';
 /// player và màn hình thuyết minh không phải viết lại.
 class AudioPlayerController extends ChangeNotifier {
   AudioPlayerController({AudioPlayer? player})
-      : _player = player ?? AudioPlayer() {
+      // Không qua proxy HTTP cục bộ (mặc định của just_audio khi có header):
+      // ExoPlayer/AVPlayer tự gửi `Authorization` cho media được bảo vệ —
+      // token không đi qua cổng localhost cleartext, bản release không cần
+      // mở cleartext.
+      : _player = player ?? AudioPlayer(useProxyForRequestHeaders: false) {
     _sub = _player.playerStateStream.listen((state) {
       if (state.processingState == ProcessingState.completed) {
         // Đang nghe theo danh sách thì sang bài kế như app nhạc; hết danh sách
@@ -173,24 +180,68 @@ class AudioPlayerController extends ChangeNotifier {
       error = appStrings.audioNoRecording;
       await _player.stop();
       notifyListeners();
+      unawaited(_explainMissingAudio(next));
       return;
     }
 
     isLoading = true;
     notifyListeners();
+    final url = next.audioUrl!;
     try {
-      await _player.setUrl(next.audioUrl!);
-      _loadedUrl = next.audioUrl;
-      await _player.setSpeed(speed);
-      await _player.setVolume(isMuted ? 0 : 1);
+      await _load(url);
+    } catch (_) {
+      // RELEASE-BE-02: audio được bảo vệ — hỏi backend vì sao. Token cũ (backend
+      // vẫn cho 200/206) thì nạp lại một lần với token mới.
+      final status = await _explainFailure(url);
+      if ((status == 200 || status == 206) && artifact?.id == next.id) {
+        try {
+          await _load(url);
+          return;
+        } catch (_) {}
+      }
+      if (artifact?.id != next.id) return;
       isLoading = false;
-      notifyListeners();
-      await _player.play();
-    } catch (e) {
-      isLoading = false;
-      error = appStrings.audioPlayFailed;
+      error = switch (status) {
+        401 => appStrings.error401,
+        403 => appStrings.error403,
+        _ => appStrings.audioPlayFailed,
+      };
       notifyListeners();
     }
+  }
+
+  /// FE-R01-M4: backend ẩn `audioUrl` khi khách chưa có SitePass — nói "cần vé"
+  /// thay vì "chưa có bản thuyết minh". Chỉ hỏi khi đã đăng nhập (khách chưa
+  /// đăng nhập vốn được mời đăng nhập để nghe).
+  Future<void> _explainMissingAudio(Artifact next) async {
+    if (!AuthController.instance.isLoggedIn) return;
+    final locked = await ArtifactRepository.instance.isContentLocked(next.id);
+    if (!locked || artifact?.id != next.id || _loadedUrl != null) return;
+    error = appStrings.audioSitePassRequired;
+    notifyListeners();
+  }
+
+  Future<void> _load(String url, {Duration? at}) async {
+    final headers = await ApiClient.instance.mediaHeaders(url);
+    await _player.setUrl(
+      url,
+      headers: headers.isEmpty ? null : headers,
+      initialPosition: at,
+    );
+    _loadedUrl = url;
+    await _player.setSpeed(speed);
+    await _player.setVolume(isMuted ? 0 : 1);
+    isLoading = false;
+    notifyListeners();
+    await _player.play();
+  }
+
+  /// Mã HTTP backend trả cho [url] (chỉ media được bảo vệ và đang có phiên);
+  /// `null` khi không hỏi được.
+  Future<int?> _explainFailure(String url) async {
+    final api = ApiClient.instance;
+    if (!api.isProtectedMediaUrl(url)) return null;
+    return api.probeMedia(url);
   }
 
   void togglePlay() {
@@ -208,9 +259,40 @@ class AudioPlayerController extends ChangeNotifier {
     final total = duration;
     if (total <= Duration.zero) return;
     final clamped = value.clamp(0.0, 1.0);
-    _player.seek(total * clamped);
+    unawaited(_seekTo(total * clamped));
     notifyListeners();
   }
+
+  /// Tua tới [target]. Audio được bảo vệ mà access token sắp hết hạn (15 phút)
+  /// thì nạp lại nguồn với token mới ngay tại vị trí đó — header gắn lúc nạp,
+  /// request Range của lần tua dùng token cũ sẽ bị 401.
+  Future<void> _seekTo(Duration target) async {
+    final url = _loadedUrl;
+    final api = ApiClient.instance;
+    if (url == null ||
+        !api.isProtectedMediaUrl(url) ||
+        !api.accessTokenExpiresSoon) {
+      await _player.seek(target);
+      return;
+    }
+    final wasPlaying = _player.playing;
+    try {
+      final headers = await api.mediaHeaders(url);
+      await _player.setUrl(
+        url,
+        headers: headers.isEmpty ? null : headers,
+        initialPosition: target,
+      );
+      if (wasPlaying) await _player.play();
+    } catch (_) {
+      error = appStrings.audioPlayFailed;
+    }
+    notifyListeners();
+  }
+
+  /// Đăng xuất / hết phiên: audio của tài khoản cũ không được phát tiếp cho
+  /// người sau (RELEASE-BE-02). Không dựng player nếu chưa từng dùng.
+  static void stopForSessionChange() => _instance?.close();
 
   void close() {
     _player.stop();

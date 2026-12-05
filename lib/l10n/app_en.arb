@@ -2,6 +2,8 @@
   "@@locale": "en",
   "appTitle": "Smart Heritage",
   "navScan": "Scan a QR code or beacon",
+  "navBeaconScanOn": "Scanning for beacons — tap to stop",
+  "navBeaconScanOff": "Beacon scan — off",
   "navHome": "Home",
   "navExplore": "Explore",
   "navMap": "Map",

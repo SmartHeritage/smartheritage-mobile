@@ -24,9 +24,9 @@ void main() {
       expect(tester.takeException(), isNull);
       for (final label in const [
         'Bản đồ',
-        'Quét beacon',
-        'Yêu thích',
         'Danh sách nghe',
+        'Yêu thích',
+        'Giới thiệu',
         'Lịch sử',
         'Vé tham quan',
         'Trợ giúp',

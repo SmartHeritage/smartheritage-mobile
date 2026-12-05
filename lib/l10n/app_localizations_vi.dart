@@ -15,6 +15,12 @@ class AppLocalizationsVi extends AppLocalizations {
   String get navScan => 'Quét mã QR hoặc beacon';
 
   @override
+  String get navBeaconScanOn => 'Đang quét beacon — chạm để tắt';
+
+  @override
+  String get navBeaconScanOff => 'Quét beacon — đang tắt';
+
+  @override
   String get navHome => 'Trang chủ';
 
   @override

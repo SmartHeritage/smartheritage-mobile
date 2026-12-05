@@ -110,6 +110,18 @@ abstract class AppLocalizations {
   /// **'Quét mã QR hoặc beacon'**
   String get navScan;
 
+  /// No description provided for @navBeaconScanOn.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang quét beacon — chạm để tắt'**
+  String get navBeaconScanOn;
+
+  /// No description provided for @navBeaconScanOff.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quét beacon — đang tắt'**
+  String get navBeaconScanOff;
+
   /// No description provided for @navHome.
   ///
   /// In vi, this message translates to:

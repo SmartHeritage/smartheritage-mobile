@@ -9,7 +9,12 @@ import '../theme/app_theme.dart';
 ///
 /// Đóng sheet trả `true` khi khách bấm "Mua vé", `null` khi "Để sau"/vuốt.
 class TicketRequiredSheet extends StatelessWidget {
-  const TicketRequiredSheet({super.key});
+  const TicketRequiredSheet({super.key, this.title, this.message});
+
+  /// Tiêu đề/lời nhắn riêng cho ngữ cảnh khác luồng quét (vd. màn Chỉ đường —
+  /// Project Owner 05/12/2026). Bỏ trống thì dùng câu của luồng quét như cũ.
+  final String? title;
+  final String? message;
 
   @override
   Widget build(BuildContext context) {
@@ -48,7 +53,7 @@ class TicketRequiredSheet extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           Text(
-            l10n.ticketRequiredTitle,
+            title ?? l10n.ticketRequiredTitle,
             textAlign: TextAlign.center,
             style: const TextStyle(
               fontSize: 20,
@@ -58,7 +63,7 @@ class TicketRequiredSheet extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            l10n.ticketRequiredMessage,
+            message ?? l10n.ticketRequiredMessage,
             textAlign: TextAlign.center,
             style: const TextStyle(
               fontSize: 14,

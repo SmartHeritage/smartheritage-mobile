@@ -1,20 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
-import '../../data/artifact_repository.dart';
-import '../../data/mock_data.dart';
 import '../../l10n/l10n.dart';
 import '../../services/qr_code.dart';
-import '../../state/visit_history_state.dart';
 import '../../theme/app_theme.dart';
-import '../artifact/artifact_detail_screen.dart';
+import 'qr_artifact_flow.dart';
 
-/// Quét mã QR đặt cạnh hiện vật → mở thẳng trang hiện vật đó.
+/// Quét mã QR đặt cạnh hiện vật → hỏi backend (`POST /scans/qr`) → mở trang
+/// hiện vật khi backend cho phép.
 ///
-/// Mã phải chứa id hiện vật (xem [artifactIdCandidates]). Mã lạ thì báo và
-/// quét tiếp, không đóng màn. Lượt quét ghi vào lịch sử trên máy; backend chỉ
-/// nhận lượt ghé qua beacon (`POST /scans` bắt buộc thông tin beacon), nên tài
-/// khoản đăng nhập không lưu lượt này lên server.
+/// Mã phải chứa id hiện vật (xem [artifactIdFromQr]); mã lạ thì báo và quét
+/// tiếp, không đóng màn. Phần đăng nhập, vé, không tìm thấy, lỗi mạng nằm ở
+/// [openArtifactFromQr]. Backend ghi lượt quét vào lịch sử tài khoản
+/// (`visits`, nguồn `qr`).
 class QrScanScreen extends StatefulWidget {
   const QrScanScreen({super.key});
 
@@ -27,25 +25,27 @@ class _QrScanScreenState extends State<QrScanScreen> {
     formats: const [BarcodeFormat.qrCode],
   );
 
-  /// Đã khớp một hiện vật, đang chuyển màn — bỏ qua các khung hình sau.
+  /// Đang xử lý một mã — bỏ qua các khung hình sau.
   bool _handled = false;
+
+  /// Đang chờ backend trả lời.
+  final _busy = ValueNotifier(false);
 
   /// Mã lạ vừa báo — camera đọc cùng một mã nhiều lần mỗi giây, báo một lần.
   String? _lastUnknown;
 
+  /// Mã vừa xử lý mà không mở được (không tìm thấy, cần vé, khách bỏ qua…):
+  /// camera vẫn đang chĩa vào nó, nên bỏ qua một lúc để khỏi bật lại hộp
+  /// thoại ngay lập tức.
+  String? _cooldownRaw;
+  DateTime? _cooldownUntil;
+  static const _cooldown = Duration(seconds: 4);
+
   @override
   void dispose() {
     _controller.dispose();
+    _busy.dispose();
     super.dispose();
-  }
-
-  Artifact? _match(String raw) {
-    final repo = ArtifactRepository.instance;
-    for (final id in artifactIdCandidates(raw)) {
-      final artifact = repo.tryById(id);
-      if (artifact != null) return artifact;
-    }
-    return null;
   }
 
   void _onDetect(BarcodeCapture capture) {
@@ -53,31 +53,39 @@ class _QrScanScreenState extends State<QrScanScreen> {
     for (final barcode in capture.barcodes) {
       final raw = barcode.rawValue;
       if (raw == null) continue;
-      final artifact = _match(raw);
-      if (artifact != null) {
-        _open(artifact);
+      final until = _cooldownUntil;
+      if (raw == _cooldownRaw &&
+          until != null &&
+          DateTime.now().isBefore(until)) {
+        continue;
+      }
+      if (artifactIdFromQr(raw) != null) {
+        _handle(raw);
         return;
       }
       if (raw != _lastUnknown) {
         _lastUnknown = raw;
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
-          ..showSnackBar(
-            errorSnackBar(context.l10n.qrNotOurs),
-          );
+          ..showSnackBar(errorSnackBar(context.l10n.qrNotOurs));
       }
     }
   }
 
-  Future<void> _open(Artifact artifact) async {
+  Future<void> _handle(String raw) async {
     _handled = true;
     await _controller.stop();
-    VisitHistoryController.instance.recordBeaconVisit(artifact);
     if (!mounted) return;
     // Thay màn quét: bấm back từ trang hiện vật về thẳng nơi đã mở máy quét.
-    // Khách huỷ đăng nhập thì quay lại máy quét, quét tiếp được.
-    final opened = await openArtifactDetail(context, artifact, replace: true);
-    if (opened || !mounted) return;
+    final outcome = await openArtifactFromQr(
+      context,
+      raw,
+      replace: true,
+      busy: _busy,
+    );
+    if (outcome == QrFlowOutcome.opened || !mounted) return;
+    _cooldownRaw = raw;
+    _cooldownUntil = DateTime.now().add(_cooldown);
     _handled = false;
     await _controller.start();
   }
@@ -117,6 +125,27 @@ class _QrScanScreenState extends State<QrScanScreen> {
             errorBuilder: (context, error) => _CameraError(error: error),
           ),
           const _ScanFrame(),
+          ValueListenableBuilder(
+            valueListenable: _busy,
+            builder: (context, busy, _) => busy
+                ? ColoredBox(
+                    color: Colors.black54,
+                    child: Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const CircularProgressIndicator(color: Colors.white),
+                          const SizedBox(height: 14),
+                          Text(
+                            context.l10n.qrChecking,
+                            style: const TextStyle(color: Colors.white),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                : const SizedBox.shrink(),
+          ),
         ],
       ),
     );

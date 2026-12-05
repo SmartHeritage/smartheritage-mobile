@@ -1,9 +1,11 @@
 /// Đọc id hiện vật từ nội dung mã QR.
 ///
-/// Backend/admin chưa có quy ước mã QR (2026-10-19), nên app nhận mọi dạng
-/// hợp lý chứa id hiện vật:
+/// Mã QR CRM in ra là `smartheritage://artifact/<id>` (backend
+/// `ARTIFACT_QR_PREFIX`, `src/services/artifact-qr.service.ts`). App vẫn nhận
+/// thêm các dạng hợp lý khác chứa id hiện vật:
 /// - id trần (`3f2a…-…`);
-/// - link có đoạn `/artifacts/<id>` (vd. link trang hiện vật, deep link
+/// - link có đoạn `/artifact/<id>` hoặc `/artifacts/<id>` (vd. link trang hiện
+///   vật, deep link `smartheritage://artifact/<id>` hay
 ///   `smartheritage://artifacts/<id>`);
 /// - link có query `artifactId=<id>` hoặc `id=<id>`.
 ///
@@ -22,11 +24,13 @@ List<String> artifactIdCandidates(String raw) {
 
   final uri = Uri.tryParse(text);
   if (uri != null && (uri.hasScheme || text.contains('/'))) {
-    // `smartheritage://artifacts/<id>`: "artifacts" là host chứ không nằm
-    // trong path.
+    // `smartheritage://artifact/<id>`: "artifact" là host chứ không nằm
+    // trong path. Nhận cả số ít (mã CRM in) lẫn số nhiều (link REST).
     final segments = [if (uri.host.isNotEmpty) uri.host, ...uri.pathSegments];
-    final i = segments.indexOf('artifacts');
-    if (i >= 0 && i + 1 < segments.length) add(segments[i + 1]);
+    for (final name in const ['artifact', 'artifacts']) {
+      final i = segments.indexWhere((s) => s.toLowerCase() == name);
+      if (i >= 0 && i + 1 < segments.length) add(segments[i + 1]);
+    }
     add(uri.queryParameters['artifactId']);
     add(uri.queryParameters['id']);
     for (final m in _uuid.allMatches(text)) {
@@ -36,6 +40,21 @@ List<String> artifactIdCandidates(String raw) {
   add(text);
   return candidates;
 }
+
+/// Id hiện vật để gửi `POST /scans/qr`, `null` khi mã không chứa id hợp lệ.
+///
+/// Backend chỉ nhận UUID (`RecordQrScanDto.artifactId` là `@IsUUID()`), nên
+/// ứng viên không phải UUID coi như mã lạ — không gửi đi để ăn 400.
+String? artifactIdFromQr(String raw) {
+  for (final id in artifactIdCandidates(raw)) {
+    if (_uuidExact.hasMatch(id)) return id.toLowerCase();
+  }
+  return null;
+}
+
+final _uuidExact = RegExp(
+  r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
+);
 
 final _uuid = RegExp(
   r'[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}',

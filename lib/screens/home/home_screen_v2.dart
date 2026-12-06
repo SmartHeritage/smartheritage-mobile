@@ -316,25 +316,19 @@ class _HomeScreenV2State extends State<HomeScreenV2> {
   Widget _buildTopBar(BuildContext context) {
     return Row(
       children: [
-        // Tên dài thì cắt bằng "…" chứ không đẩy chip ngôn ngữ ra khỏi màn.
+        // Tên dài thì chữ nhỏ lại cho vừa (_FittedTitle) chứ không đẩy chip ngôn
+        // ngữ ra khỏi màn.
         Expanded(
           child: ListenableBuilder(
             listenable: AuthController.instance,
             builder: (context, _) {
               final auth = AuthController.instance;
               final user = auth.isLoggedIn ? auth.user : null;
-              return Text(
+              return _FittedTitle(
                 // Chưa nhập họ tên thì displayName lấy phần trước @ của email.
                 user == null
                     ? context.l10n.navHome
                     : context.l10n.homeGreeting(user.displayName),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.textPrimary,
-                ),
               );
             },
           ),
@@ -1008,6 +1002,58 @@ class _LanguageChip extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Tiêu đề đầu trang chủ (`Xin chào, <tên>`): tên dài thì cỡ chữ nhỏ dần
+/// (22 → 15) cho vừa một dòng, để luôn đọc được đủ tên thay vì bị cắt "…"
+/// (2026-12-06, người dùng yêu cầu). Nhỏ tới 15 mà vẫn không vừa (tên rất dài)
+/// thì xuống dòng ở cỡ 15 — vẫn hiện đủ, không thu nhỏ thêm cho khỏi khó đọc.
+class _FittedTitle extends StatelessWidget {
+  const _FittedTitle(this.text);
+
+  final String text;
+
+  static const double _maxSize = 22;
+  static const double _minSize = 15;
+  static const _style = TextStyle(
+    fontWeight: FontWeight.w800,
+    color: AppColors.textPrimary,
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    // Đo bằng đúng kiểu chữ Text sẽ vẽ (font của theme + cỡ chữ hệ thống).
+    final base = DefaultTextStyle.of(context).style.merge(_style);
+    final scaler = MediaQuery.textScalerOf(context);
+    final direction = Directionality.of(context);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        bool fits(double size) {
+          final painter = TextPainter(
+            text: TextSpan(text: text, style: base.copyWith(fontSize: size)),
+            maxLines: 1,
+            textDirection: direction,
+            textScaler: scaler,
+          )..layout(maxWidth: constraints.maxWidth);
+          final fit = !painter.didExceedMaxLines;
+          painter.dispose();
+          return fit;
+        }
+
+        var size = _maxSize;
+        while (size > _minSize && !fits(size)) {
+          size -= 1;
+        }
+        final oneLine = fits(size);
+        return Text(
+          text,
+          maxLines: oneLine ? 1 : null,
+          softWrap: !oneLine,
+          style: _style.copyWith(fontSize: size),
+        );
+      },
     );
   }
 }

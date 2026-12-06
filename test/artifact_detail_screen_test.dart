@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -73,6 +74,34 @@ void main() {
 
     expect(tester.takeException(), isNull);
   });
+
+  // Bản V2 hiện đủ niên đại (xuống dòng) thay vì cắt "…"; khối tên ghim phải
+  // đo đủ cao để hàng cuối không chui xuống dưới thanh tab.
+  for (final width in [402.0, 320.0]) {
+    testWidgets('niên đại dài hiện đủ, không đè thanh tab (rộng $width)',
+        (tester) async {
+      tester.view.physicalSize = Size(width, 874);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final saved = ArtifactDetailScreen.fullMeta;
+      ArtifactDetailScreen.fullMeta = true;
+      addTearDown(() => ArtifactDetailScreen.fullMeta = saved);
+
+      const era = 'Thế kỷ VII TCN đến thế kỷ I–II SCN';
+      final artifact = _withEra(MockData.artifacts.first, era);
+      await tester.pumpWidget(_harness(artifact));
+      await tester.pump();
+
+      expect(tester.takeException(), isNull);
+      final paragraph = tester.renderObject<RenderParagraph>(find.text(era));
+      expect(paragraph.didExceedMaxLines, isFalse);
+      expect(
+        tester.getBottomLeft(find.text(artifact.zone)).dy,
+        lessThanOrEqualTo(tester.getTopLeft(find.byType(TabBar)).dy),
+      );
+    });
+  }
 
   testWidgets('mở màn nghe thuyết minh không markNeedsBuild giữa lúc build',
       (tester) async {
@@ -221,3 +250,21 @@ void main() {
     expect(find.text('Tuyệt vời'), findsNothing);
   });
 }
+
+/// Bản sao [source] với niên đại khác — Artifact không có copyWith.
+Artifact _withEra(Artifact source, String era) => Artifact(
+      id: source.id,
+      name: source.name,
+      era: era,
+      zone: source.zone,
+      shortIntro: source.shortIntro,
+      description: source.description,
+      icon: source.icon,
+      gradient: source.gradient,
+      rating: source.rating,
+      reviewCount: source.reviewCount,
+      audioDuration: source.audioDuration,
+      videoDuration: source.videoDuration,
+      imageAsset: source.imageAsset,
+      detailImageAsset: source.detailImageAsset,
+    );

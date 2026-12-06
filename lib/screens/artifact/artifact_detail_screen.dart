@@ -63,6 +63,11 @@ class ArtifactDetailScreen extends StatefulWidget {
   /// V2; V1 giữ khung giả cũ. Gán được trong widget test.
   static bool playVideo = AppConfig.homeV2;
 
+  /// Niên đại + khu vực dưới tên hiện đầy đủ, tự xuống dòng thay vì cắt "…"
+  /// ("Thế kỷ VII TCN đến thế kỷ I–II SCN" từng chỉ còn "Thế kỷ VII TCN đế…")
+  /// — chỉ bản V2; V1 giữ một hàng như cũ. Gán được trong widget test.
+  static bool fullMeta = AppConfig.homeV2;
+
   @override
   State<ArtifactDetailScreen> createState() => _ArtifactDetailScreenState();
 }
@@ -213,6 +218,12 @@ class _ArtifactDetailScreenState extends State<ArtifactDetailScreen>
     color: AppColors.textSecondary,
   );
 
+  /// Icon 16 + khoảng 4 trước chữ niên đại/khu vực.
+  static const double _metaIconSpace = 20;
+
+  /// Khoảng giữa hai hàng khi khu vực xuống hàng dưới niên đại.
+  static const double _metaRunSpacing = 4;
+
   /// Chiều cao khối tên ([_buildTitleBlock]) — phần đáy của SliverAppBar phải có
   /// chiều cao cố định, mà tên dài thì xuống hai dòng, cỡ chữ theo cài đặt máy.
   /// Đo bằng đúng kiểu chữ và lề của khối đó.
@@ -223,12 +234,13 @@ class _ArtifactDetailScreenState extends State<ArtifactDetailScreen>
     // DefaultTextStyle được. Đo thiếu thì khối tên trồi lên dưới hàng nút.
     final base = Theme.of(context).textTheme.bodyMedium ??
         DefaultTextStyle.of(context).style;
-    TextPainter measure(String text, TextStyle style, {double? maxWidth}) =>
+    TextPainter measure(String text, TextStyle style,
+            {double? maxWidth, bool wrap = false}) =>
         TextPainter(
           text: TextSpan(text: text, style: base.merge(style)),
           textDirection: TextDirection.ltr,
           textScaler: scaler,
-          maxLines: maxWidth == null ? 1 : 2,
+          maxLines: wrap ? null : (maxWidth == null ? 1 : 2),
         )..layout(maxWidth: maxWidth ?? double.infinity);
 
     final rating = measure(
@@ -237,13 +249,55 @@ class _ArtifactDetailScreenState extends State<ArtifactDetailScreen>
     );
     final nameWidth = MediaQuery.sizeOf(context).width - 40 - 23 - rating.width;
     final name = measure(artifact.name, _nameStyle, maxWidth: nameWidth);
-    final meta = measure('${artifact.era}${artifact.zone}', _metaStyle);
     final row1 = [name.height, rating.height, 20.0].reduce(math.max);
-    final row2 = math.max(meta.height, 16.0);
-    for (final p in [rating, name, meta]) {
+    final row2 = ArtifactDetailScreen.fullMeta
+        ? _metaWrapHeight(artifact, measure, MediaQuery.sizeOf(context).width)
+        : _metaRowHeight(artifact, measure);
+    for (final p in [rating, name]) {
       p.dispose();
     }
     return (16 + row1 + 6 + row2 + 8).ceilToDouble();
+  }
+
+  double _metaRowHeight(
+    Artifact artifact,
+    TextPainter Function(String, TextStyle) measure,
+  ) {
+    final meta = measure('${artifact.era}${artifact.zone}', _metaStyle);
+    final height = math.max(meta.height, 16.0);
+    meta.dispose();
+    return height;
+  }
+
+  /// Chiều cao [Wrap] niên đại + khu vực ở [_buildTitleBlock]: chung một hàng
+  /// nếu vừa, không thì khu vực xuống hàng; chữ dài hơn cả bề ngang thì tự
+  /// xuống dòng trong mục của nó.
+  double _metaWrapHeight(
+    Artifact artifact,
+    TextPainter Function(String, TextStyle, {double? maxWidth, bool wrap})
+        measure,
+    double screenWidth,
+  ) {
+    final width = screenWidth - 40;
+    final textWidth = width - _metaIconSpace;
+    final eraLine = measure(artifact.era, _metaStyle);
+    final zoneLine = measure(artifact.zone, _metaStyle);
+    final era =
+        measure(artifact.era, _metaStyle, maxWidth: textWidth, wrap: true);
+    final zone =
+        measure(artifact.zone, _metaStyle, maxWidth: textWidth, wrap: true);
+    // Trừ thêm 1px: số đo lẻ của TextPainter có thể lệch chút so với lúc vẽ —
+    // thà dư một hàng trống còn hơn khu vực bị đẩy xuống mà khối không đủ cao.
+    final oneRun = eraLine.width + zoneLine.width + 2 * _metaIconSpace + 14 <=
+        width - 1;
+    final eraHeight = math.max(era.height, 18.0);
+    final zoneHeight = math.max(zone.height, 18.0);
+    for (final p in [eraLine, zoneLine, era, zone]) {
+      p.dispose();
+    }
+    return oneRun
+        ? math.max(eraHeight, zoneHeight)
+        : eraHeight + _metaRunSpacing + zoneHeight;
   }
 
   /// Nền hero: ảnh đại diện admin tải lên → ảnh đóng gói (bản khổ lớn nếu có) →
@@ -344,33 +398,60 @@ class _ArtifactDetailScreenState extends State<ArtifactDetailScreen>
             ],
           ),
           const SizedBox(height: 6),
-          Row(
-            children: [
-              const Icon(Icons.history_edu_outlined,
-                  size: 16, color: AppColors.accent),
-              const SizedBox(width: 4),
-              Flexible(
-                child: Text(
-                  artifact.era,
-                  overflow: TextOverflow.ellipsis,
-                  style: _metaStyle,
+          if (ArtifactDetailScreen.fullMeta)
+            Wrap(
+              spacing: 14,
+              runSpacing: _metaRunSpacing,
+              children: [
+                _metaItem(Icons.history_edu_outlined, artifact.era),
+                _metaItem(Icons.place_outlined, artifact.zone),
+              ],
+            )
+          else
+            Row(
+              children: [
+                const Icon(Icons.history_edu_outlined,
+                    size: 16, color: AppColors.accent),
+                const SizedBox(width: 4),
+                Flexible(
+                  child: Text(
+                    artifact.era,
+                    overflow: TextOverflow.ellipsis,
+                    style: _metaStyle,
+                  ),
                 ),
-              ),
-              const SizedBox(width: 14),
-              const Icon(Icons.place_outlined,
-                  size: 16, color: AppColors.accent),
-              const SizedBox(width: 4),
-              Flexible(
-                child: Text(
-                  artifact.zone,
-                  overflow: TextOverflow.ellipsis,
-                  style: _metaStyle,
+                const SizedBox(width: 14),
+                const Icon(Icons.place_outlined,
+                    size: 16, color: AppColors.accent),
+                const SizedBox(width: 4),
+                Flexible(
+                  child: Text(
+                    artifact.zone,
+                    overflow: TextOverflow.ellipsis,
+                    style: _metaStyle,
+                  ),
                 ),
-              ),
-            ],
-          ),
+              ],
+            ),
         ],
       ),
+    );
+  }
+
+  /// Một mục của hàng niên đại/khu vực bản V2: icon ngang dòng chữ đầu, chữ dài
+  /// thì xuống dòng ngay trong mục (Wrap cho mục rộng tối đa bằng cả hàng).
+  Widget _metaItem(IconData icon, String text) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 2),
+          child: Icon(icon, size: 16, color: AppColors.accent),
+        ),
+        const SizedBox(width: _metaIconSpace - 16),
+        Flexible(child: Text(text, style: _metaStyle)),
+      ],
     );
   }
 }

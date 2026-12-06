@@ -137,6 +137,9 @@ class _Backend {
             );
       }
       if (path == '/chat/feedback') return http.Response('', 204);
+      if (path == '/chat/sessions/$_oldSession' && req.method == 'DELETE') {
+        return http.Response('', 204);
+      }
       return _json(const {}, 404);
     }),
   );
@@ -225,6 +228,22 @@ void main() {
     expect(citedSourceNumbers('a [2] b [1, 2] c [3]'), [2, 1, 3]);
   });
 
+  test('câu trả lời không hiện số trích dẫn, dấu câu dính lại chữ', () {
+    final spans = answerSpans(
+      ChatMessage(
+        id: 'a1',
+        role: ChatRole.assistant,
+        content:
+            'Trưng bày **Trống Đồng** đó bạn [1] [2]. Hỏi thêm [1, 2]?\n- Ý [3]',
+      ),
+    );
+    expect(spans.whereType<WidgetSpan>(), isEmpty);
+    expect(
+      TextSpan(children: spans).toPlainText(),
+      'Trưng bày Trống Đồng đó bạn. Hỏi thêm?\n• Ý',
+    );
+  });
+
   testWidgets('hỏi: mở phiên, chữ chảy về, số nguồn bấm được, 👍', (
     tester,
   ) async {
@@ -248,7 +267,7 @@ void main() {
     );
     expect(jsonDecode(create.body), {'languageCode': 'vi'});
 
-    // Gợi ý biến mất khi đã hỏi; chữ **đậm** không còn dấu sao, [1] thành số.
+    // Gợi ý biến mất khi đã hỏi; chữ **đậm** không còn dấu sao, [1] bị bỏ khỏi chữ.
     expect(find.text('Có hiện vật nào nổi bật?'), findsOneWidget);
     expect(find.textContaining('1868', findRichText: true), findsOneWidget);
     expect(find.textContaining('**', findRichText: true), findsNothing);
@@ -378,6 +397,63 @@ void main() {
       ),
       isEmpty,
     );
+  });
+
+  testWidgets('xoá trong lịch sử đúng cuộc đang mở thì màn chat về cuộc mới', (
+    tester,
+  ) async {
+    await openChatScreen(tester);
+    await tester.tap(find.byTooltip('Lịch sử trò chuyện'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Giờ mở cửa?'));
+    await tester.pumpAndSettle();
+    const oldAnswer = 'Mở cửa 8h–17h hằng ngày.';
+    expect(find.text(oldAnswer, findRichText: true), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Lịch sử trò chuyện'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Xoá'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, 'Xoá'));
+    await tester.pumpAndSettle();
+    expect(find.text('Giờ mở cửa?'), findsNothing);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    // Cuộc đã xoá không còn; gợi ý câu hỏi hiện lại như cuộc mới.
+    expect(find.text(oldAnswer, findRichText: true), findsNothing);
+    expect(find.text('Có hiện vật nào nổi bật?'), findsOneWidget);
+
+    // Câu kế tiếp mở phiên mới, không gửi vào phiên đã xoá.
+    await ask(tester, 'Xin chào');
+    expect(
+      backend.requests.where(
+        (r) => r.method == 'POST' && r.url.path.endsWith('/chat/sessions'),
+      ),
+      hasLength(1),
+    );
+    final sent = backend.requests.lastWhere(
+      (r) => r.url.path.endsWith('/chat/messages'),
+    );
+    expect(jsonDecode(sent.body)['sessionId'], _session);
+  });
+
+  testWidgets('chạm ra ngoài ô nhập thì ẩn bàn phím, bấm Gửi thì giữ', (
+    tester,
+  ) async {
+    await openChatScreen(tester);
+    await tester.showKeyboard(find.byType(TextField));
+    await tester.enterText(find.byType(TextField), 'Xin chào');
+    await tester.pump();
+    expect(tester.testTextInput.isVisible, isTrue);
+
+    await tester.tap(find.byTooltip('Gửi'));
+    await tester.pumpAndSettle();
+    expect(tester.testTextInput.isVisible, isTrue);
+
+    await tester.tap(find.text('Hướng dẫn viên Huế'));
+    await tester.pump();
+    expect(tester.testTextInput.isVisible, isFalse);
   });
 
   testWidgets('trang hiện vật (V2): nút trợ lý mở chat theo hiện vật', (

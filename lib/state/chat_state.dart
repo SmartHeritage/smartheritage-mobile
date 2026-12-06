@@ -15,7 +15,15 @@ import 'language_state.dart';
 /// rồi thoát ra không để lại phiên rỗng trong lịch sử.
 class ChatConversation extends ChangeNotifier {
   ChatConversation({ChatRepository? repository, this.artifactId})
-    : _repo = repository ?? ChatRepository.instance;
+    : _repo = repository ?? ChatRepository.instance {
+    // Lịch sử mở từ màn này hay màn chat khác (tab, trang hiện vật) đều báo ở
+    // đây — trước đây xoá xong vẫn thấy nguyên cuộc cũ tới khi bấm cuộc mới.
+    _deletedSub = _repo.deletedSessions.listen((id) {
+      if (id == _sessionId) reset();
+    });
+  }
+
+  late final StreamSubscription<String> _deletedSub;
 
   final ChatRepository _repo;
 
@@ -278,6 +286,7 @@ class ChatConversation extends ChangeNotifier {
   @override
   void dispose() {
     stop();
+    _deletedSub.cancel();
     _disposed = true;
     super.dispose();
   }

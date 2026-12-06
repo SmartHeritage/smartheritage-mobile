@@ -292,8 +292,16 @@ class ChatRepository {
     ];
   }
 
-  Future<void> deleteSession(String sessionId) =>
-      _api.delete('/chat/sessions/${Uri.encodeComponent(sessionId)}');
+  final _deletedSessions = StreamController<String>.broadcast();
+
+  /// Id phiên vừa xoá ở màn Lịch sử — màn chat nào đang mở đúng phiên đó tự
+  /// về cuộc trò chuyện mới, khỏi hiện tiếp cuộc đã xoá.
+  Stream<String> get deletedSessions => _deletedSessions.stream;
+
+  Future<void> deleteSession(String sessionId) async {
+    await _api.delete('/chat/sessions/${Uri.encodeComponent(sessionId)}');
+    _deletedSessions.add(sessionId);
+  }
 
   Future<void> feedback(String messageId, int rating) => _api.post(
     '/chat/feedback',

@@ -11,8 +11,8 @@ import '../../theme/app_theme.dart';
 class ChatHistoryScreen extends StatefulWidget {
   const ChatHistoryScreen({super.key, this.currentSessionId});
 
-  /// Phiên đang mở ở màn chat — xoá nó thì màn chat sẽ mở phiên mới ở câu sau
-  /// (backend trả 404, `ChatConversation` tự lo).
+  /// Phiên đang mở ở màn chat (để tô icon) — xoá nó thì màn chat về cuộc trò
+  /// chuyện mới ngay (`ChatConversation` nghe `ChatRepository.deletedSessions`).
   final String? currentSessionId;
 
   @override

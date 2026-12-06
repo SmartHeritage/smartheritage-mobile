@@ -241,6 +241,7 @@ class _ChatScreenState extends State<ChatScreen> {
     return ListView.builder(
       controller: _scroll,
       reverse: true,
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
       itemCount: messages.length + 1,
       itemBuilder: (context, i) {
@@ -690,7 +691,7 @@ class _AnswerBubble extends StatelessWidget {
                       child: const _TypingDots(),
                     )
                   : Text.rich(
-                      TextSpan(children: answerSpans(message, onSource)),
+                      TextSpan(children: answerSpans(message)),
                       style: _answerStyle,
                     ),
             ),
@@ -852,7 +853,7 @@ class _SourceChip extends StatelessWidget {
   }
 }
 
-/// Số nguồn trong vòng tròn nhỏ — dùng trong chữ, ở chip nguồn và bảng nguồn.
+/// Số nguồn trong vòng tròn nhỏ — ở chip nguồn và bảng nguồn.
 class _CitationBadge extends StatelessWidget {
   const _CitationBadge({required this.number});
 
@@ -897,18 +898,20 @@ List<int> citedSourceNumbers(String text) {
 }
 
 final _citation = RegExp(r'\[(\d+(?:\s*,\s*\d+)*)\]');
-final _inline = RegExp(r'\*\*(.+?)\*\*|\[(\d+(?:\s*,\s*\d+)*)\]');
+final _bold = RegExp(r'\*\*(.+?)\*\*');
+
+/// Số trích dẫn trong chữ cùng khoảng trắng đứng trước — "đó bạn [1][2]." thành
+/// "đó bạn.".
+final _citationInText = RegExp(r'\s*\[\d+(?:\s*,\s*\d+)*\]');
 
 /// Chữ câu trả lời thành span: backend gửi chữ thuần hoặc Markdown đơn giản
-/// (đã tắt HTML) — chỉ đọc **đậm**, gạch đầu dòng, tiêu đề `#`; `[n]` thành
-/// số nguồn bấm được. Số trỏ tới nguồn không có thì bỏ, khỏi lộ `[7]` trơ.
+/// (đã tắt HTML) — chỉ đọc **đậm**, gạch đầu dòng, tiêu đề `#`. Số `[n]` bị bỏ
+/// khỏi chữ (2026-12-06, người dùng yêu cầu: số chen giữa câu khó đọc) — nguồn
+/// đã có ở hàng chip dưới câu trả lời.
 @visibleForTesting
-List<InlineSpan> answerSpans(
-  ChatMessage message,
-  ValueChanged<ChatSource> onSource,
-) {
+List<InlineSpan> answerSpans(ChatMessage message) {
   final spans = <InlineSpan>[];
-  final lines = message.content.split('\n');
+  final lines = message.content.replaceAll(_citationInText, '').split('\n');
   for (var i = 0; i < lines.length; i++) {
     var line = lines[i];
     var heading = false;
@@ -923,39 +926,16 @@ List<InlineSpan> answerSpans(
     );
     final style = heading ? const TextStyle(fontWeight: FontWeight.w700) : null;
     var start = 0;
-    for (final m in _inline.allMatches(line)) {
+    for (final m in _bold.allMatches(line)) {
       if (m.start > start) {
         spans.add(TextSpan(text: line.substring(start, m.start), style: style));
       }
-      if (m.group(1) != null) {
-        spans.add(
-          TextSpan(
-            text: m.group(1),
-            style: const TextStyle(fontWeight: FontWeight.w700),
-          ),
-        );
-      } else {
-        for (final part in m.group(2)!.split(',')) {
-          final source = message.sourceNumber(int.tryParse(part.trim()) ?? -1);
-          if (source == null) continue;
-          spans.add(
-            WidgetSpan(
-              alignment: PlaceholderAlignment.middle,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 1),
-                child: GestureDetector(
-                  onTap: () => onSource(source),
-                  child: Semantics(
-                    button: true,
-                    label: source.title,
-                    child: _CitationBadge(number: source.id),
-                  ),
-                ),
-              ),
-            ),
-          );
-        }
-      }
+      spans.add(
+        TextSpan(
+          text: m.group(1),
+          style: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+      );
       start = m.end;
     }
     if (start < line.length) {
@@ -1048,56 +1028,63 @@ class _Composer extends StatelessWidget {
         top: false,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: controller,
-                  enabled: enabled,
-                  minLines: 1,
-                  maxLines: 5,
-                  // Backend nhận tối đa 2000 ký tự.
-                  maxLength: 2000,
-                  textCapitalization: TextCapitalization.sentences,
-                  textInputAction: TextInputAction.send,
-                  onSubmitted: (_) => onSend(null),
-                  decoration: InputDecoration(
-                    hintText: l10n.chatInputHint,
-                    counterText: '',
-                    filled: true,
-                    fillColor: AppColors.surfaceTint,
-                    isDense: true,
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 12,
-                    ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(22),
-                      borderSide: BorderSide.none,
+          // Nút Gửi/Dừng tính là "trong" ô nhập: bấm Gửi giữ bàn phím để hỏi
+          // tiếp, chạm chỗ khác mới ẩn.
+          child: TextFieldTapRegion(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: controller,
+                    enabled: enabled,
+                    // Trên điện thoại Flutter không tự ẩn bàn phím khi chạm ra
+                    // ngoài — bàn phím che luôn thanh điều hướng, kẹt ở tab chat.
+                    onTapOutside: (_) => FocusScope.of(context).unfocus(),
+                    minLines: 1,
+                    maxLines: 5,
+                    // Backend nhận tối đa 2000 ký tự.
+                    maxLength: 2000,
+                    textCapitalization: TextCapitalization.sentences,
+                    textInputAction: TextInputAction.send,
+                    onSubmitted: (_) => onSend(null),
+                    decoration: InputDecoration(
+                      hintText: l10n.chatInputHint,
+                      counterText: '',
+                      filled: true,
+                      fillColor: AppColors.surfaceTint,
+                      isDense: true,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 12,
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(22),
+                        borderSide: BorderSide.none,
+                      ),
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 6),
-              if (isAnswering)
-                IconButton.filled(
-                  tooltip: l10n.chatStop,
-                  onPressed: onStop,
-                  icon: const Icon(Icons.stop_rounded),
-                )
-              else
-                ValueListenableBuilder(
-                  valueListenable: controller,
-                  builder: (context, value, _) => IconButton.filled(
-                    tooltip: l10n.chatSend,
-                    onPressed: enabled && value.text.trim().isNotEmpty
-                        ? () => onSend(null)
-                        : null,
-                    icon: const Icon(Icons.arrow_upward_rounded),
+                const SizedBox(width: 6),
+                if (isAnswering)
+                  IconButton.filled(
+                    tooltip: l10n.chatStop,
+                    onPressed: onStop,
+                    icon: const Icon(Icons.stop_rounded),
+                  )
+                else
+                  ValueListenableBuilder(
+                    valueListenable: controller,
+                    builder: (context, value, _) => IconButton.filled(
+                      tooltip: l10n.chatSend,
+                      onPressed: enabled && value.text.trim().isNotEmpty
+                          ? () => onSend(null)
+                          : null,
+                      icon: const Icon(Icons.arrow_upward_rounded),
+                    ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

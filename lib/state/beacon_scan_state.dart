@@ -6,6 +6,7 @@ import '../config.dart';
 import '../data/artifact_repository.dart';
 import '../data/beacon_repository.dart';
 import '../data/mock_data.dart';
+import '../services/api_client.dart';
 import '../services/ibeacon_scanner.dart';
 
 /// Trạng thái quét iBeacon dùng chung toàn app.
@@ -63,11 +64,13 @@ class BeaconScanController extends ChangeNotifier {
   bool _isScanning = false;
   Artifact? _detected;
 
-  /// Beacon backend giấu vì chưa có vé (`/beacons/lookup` 403), beacon đã báo
-  /// trong phiên quét này, và cờ chờ màn hình mở sheet "cần mua vé".
+  /// Beacon backend giấu vì chưa có vé (`/beacons/lookup` 403, hoặc
+  /// `POST /scans` 403 khi vé hết hạn/bị huỷ sau lần resolve đầu phiên), beacon
+  /// đã báo trong phiên quét này, và cờ chờ màn hình mở sheet "cần mua vé".
   final Set<BeaconIdentity> _needsTicket = {};
   final Set<BeaconIdentity> _ticketAnnounced = {};
   bool _ticketRequired = false;
+  String? _ticketArtifactId;
   List<Artifact> _detectedChoices = const [];
 
   /// Nguồn của lượt quét gần nhất (`beacon`/`manual`) — lượt ghi lại khi khách
@@ -101,6 +104,10 @@ class BeaconScanController extends ChangeNotifier {
 
   /// Lần gần nhất đã gửi `POST /scans` cho từng hiện vật.
   final Map<String, DateTime> _scannedAt = {};
+
+  /// Tăng mỗi lần tắt quét — kết quả `POST /scans` về muộn của phiên quét cũ
+  /// không được báo hiện vật hay khoá beacon sang phiên mới.
+  int _epoch = 0;
 
   /// Beacon gần nhất bắt được tín hiệu (đã resolve qua backend) và lúc bắt.
   BeaconCandidate? _zone;
@@ -147,7 +154,16 @@ class BeaconScanController extends ChangeNotifier {
   /// báo một lần mỗi phiên quét để khỏi làm phiền khi khách bấm "Để sau".
   bool get ticketRequired => _ticketRequired;
 
-  void consumeTicketRequired() => _ticketRequired = false;
+  /// Hiện vật của lần báo "cần vé" khi app biết nó — backend từ chối lượt ghé
+  /// (`POST /scans` 403) của beacon đã resolve ra hiện vật — để mở đúng màn
+  /// mua vé của địa điểm chứa hiện vật, như luồng quét QR. `null` khi beacon bị
+  /// khoá ngay từ lúc resolve: backend không cho biết nó thuộc địa điểm nào.
+  String? get ticketArtifactId => _ticketArtifactId;
+
+  void consumeTicketRequired() {
+    _ticketRequired = false;
+    _ticketArtifactId = null;
+  }
 
   /// Vừa mua vé xong: quên các beacon bị khoá để nhịp quét sau hỏi backend
   /// lại — giờ chúng resolve ra hiện vật như thường.
@@ -158,6 +174,7 @@ class BeaconScanController extends ChangeNotifier {
     _needsTicket.clear();
     _ticketAnnounced.clear();
     _ticketRequired = false;
+    _ticketArtifactId = null;
   }
 
   /// Vùng beacon khách đang đứng — để bản đồ tô sáng "Bạn đang ở khu vực
@@ -229,6 +246,8 @@ class BeaconScanController extends ChangeNotifier {
     for (final h in near) {
       // Beacon bị khoá gần hơn mọi beacon mở → khách đang ở khu cần vé.
       if (_needsTicket.contains(h.identity)) {
+        // V1 cũ không mời mua vé: bỏ qua như beacon lạ.
+        if (!detectTicketRequired) continue;
         _announceTicketRequired(h.identity);
         return;
       }
@@ -305,9 +324,10 @@ class BeaconScanController extends ChangeNotifier {
     }
   }
 
-  void _announceTicketRequired(BeaconIdentity id) {
+  void _announceTicketRequired(BeaconIdentity id, {String? artifactId}) {
     if (!_ticketAnnounced.add(id)) return;
     _ticketRequired = true;
+    _ticketArtifactId = artifactId;
     notifyListeners();
   }
 
@@ -370,7 +390,9 @@ class BeaconScanController extends ChangeNotifier {
   ///
   /// [beacon] là beacon đã phát tín hiệu (đã resolve qua backend) — có thì
   /// lượt ghé được gửi lên backend (`POST /scans`), kèm [artifact] làm hiện
-  /// vật được chọn, và vùng beacon đó thành [currentZone].
+  /// vật được chọn, và vùng beacon đó thành [currentZone]. Như quét QR, hiện
+  /// vật chỉ được báo SAU KHI backend nhận lượt ghé mở đầu: backend kiểm vé ở
+  /// đây, 403 thì mời mua vé thay vì báo hiện vật ([_reportScan]).
   ///
   /// [choices] là mọi hiện vật beacon đó phục vụ (có trong danh mục). Từ hai
   /// trở lên thì ở V2 [artifact] chỉ làm khoá chống báo trùng: khách tự chọn
@@ -383,51 +405,102 @@ class BeaconScanController extends ChangeNotifier {
     List<Artifact> choices = const [],
   }) {
     if (!_isScanning) return;
+    // Backend đã từ chối beacon này vì thiếu vé — im tới khi mua vé xong.
+    if (beacon != null && _needsTicket.contains(beacon.identity)) return;
     final now = _clock();
     final lastSeen = _lastSeenAt[artifact.id];
     _lastSeenAt[artifact.id] = now;
 
     final ask = askToChoose && choices.length > 1;
+    final announcedAt = _announcedAt[artifact.id];
+    final announce =
+        announcedAt == null ||
+        ((lastSeen == null || now.difference(lastSeen) >= awayThreshold) &&
+            now.difference(announcedAt) >= repeatCooldown);
+
     if (beacon != null) {
       _lastSource = source;
-      _reportScan(artifact, beacon.identity, source, now,
-          withArtifact: !ask);
       final zoneChanged = currentZone?.beaconId != beacon.beaconId;
       _zone = beacon;
       _zoneSeenAt = now;
       if (zoneChanged) notifyListeners();
     }
-
-    final announcedAt = _announcedAt[artifact.id];
-    if (announcedAt != null) {
-      final leftArea =
-          lastSeen == null || now.difference(lastSeen) >= awayThreshold;
-      if (!leftArea) return;
-      if (now.difference(announcedAt) < repeatCooldown) return;
+    if (!announce) {
+      if (beacon != null) {
+        unawaited(_reportScan(artifact, beacon.identity, source, now,
+            withArtifact: !ask));
+      }
+      return;
     }
 
     _announcedAt[artifact.id] = now;
+    final detectedChoices =
+        ask ? List<Artifact>.unmodifiable(choices) : const <Artifact>[];
+    if (beacon == null) {
+      _setDetected(artifact, detectedChoices);
+      return;
+    }
+    final epoch = _epoch;
+    _reportScan(artifact, beacon.identity, source, now,
+            withArtifact: !ask, force: true)
+        .then((allowed) {
+      if (allowed && _isScanning && _epoch == epoch) {
+        _setDetected(artifact, detectedChoices);
+      }
+    });
+  }
+
+  void _setDetected(Artifact artifact, List<Artifact> choices) {
     _detected = artifact;
-    _detectedChoices = ask ? List.unmodifiable(choices) : const [];
+    _detectedChoices = choices;
     notifyListeners();
   }
 
-  void _reportScan(
+  /// Gửi lượt ghé (`POST /scans`). Backend kiểm vé ngay ở route này (như
+  /// `POST /scans/qr`): 403 = địa điểm cần vé mà tài khoản chưa có — vé hết hạn
+  /// hay bị huỷ sau lần resolve đầu phiên — thì khoá beacon, mời mua vé và trả
+  /// `false`. Lỗi khác (mất mạng, 5xx) chỉ mất một dòng thống kê, trả `true`:
+  /// lượt resolve đầu phiên đã là lời cho phép của backend, khách vẫn phải
+  /// thấy sheet giới thiệu. [force] bỏ qua nhịp giãn [presenceInterval] — lượt
+  /// mở đầu một lần ghé luôn phải hỏi backend.
+  Future<bool> _reportScan(
     Artifact artifact,
     BeaconIdentity beacon,
     String source,
     DateTime now, {
     bool withArtifact = true,
-  }) {
+    bool force = false,
+  }) async {
     final last = _scannedAt[artifact.id];
-    if (last != null && now.difference(last) < presenceInterval) return;
+    if (!force && last != null && now.difference(last) < presenceInterval) {
+      return true;
+    }
     _scannedAt[artifact.id] = now;
-    // Không chờ, không báo lỗi: hỏng một lượt ghi thì mất một dòng thống kê,
-    // còn khách vẫn phải thấy sheet giới thiệu ngay.
-    BeaconRepository.instance
-        .recordScan(beacon,
-            artifactId: withArtifact ? artifact.id : null, source: source)
-        .catchError((Object _) {});
+    final epoch = _epoch;
+    try {
+      await BeaconRepository.instance.recordScan(beacon,
+          artifactId: withArtifact ? artifact.id : null, source: source);
+      return true;
+    } on ApiException catch (e) {
+      if (e.statusCode != 403) return true;
+      if (_isScanning && _epoch == epoch) _lockForTicket(beacon, artifact);
+      return false;
+    } catch (_) {
+      return true;
+    }
+  }
+
+  /// Backend từ chối lượt ghé vì thiếu vé: không báo hiện vật (không tự phát
+  /// thuyết minh), coi beacon như bị khoá tới khi mua vé xong
+  /// ([forgetTicketBeacons]) và mời mua vé đúng địa điểm của [artifact].
+  void _lockForTicket(BeaconIdentity beacon, Artifact artifact) {
+    _needsTicket.add(beacon);
+    // Mua vé xong thì hiện vật được báo lại từ đầu, không phải chờ cooldown.
+    _announcedAt.remove(artifact.id);
+    // V1 cũ không mời mua vé — beacon chỉ im như beacon lạ.
+    if (detectTicketRequired) {
+      _announceTicketRequired(beacon, artifactId: artifact.id);
+    }
   }
 
   /// Khách vừa chọn [artifact] trong danh sách hiện vật của beacon: gửi một
@@ -460,6 +533,7 @@ class BeaconScanController extends ChangeNotifier {
   /// Tắt quét là chủ ý của khách nên coi như xong một phiên: bật lại thì hiện
   /// vật ngay cạnh được báo lại từ đầu, không phải chờ hết cooldown.
   void stopScan() {
+    _epoch++;
     _timer?.cancel();
     _source?.stop();
     _source = null;
@@ -469,6 +543,7 @@ class BeaconScanController extends ChangeNotifier {
     _needsTicket.clear();
     _ticketAnnounced.clear();
     _ticketRequired = false;
+    _ticketArtifactId = null;
     _isScanning = false;
     _detected = null;
     _detectedChoices = const [];

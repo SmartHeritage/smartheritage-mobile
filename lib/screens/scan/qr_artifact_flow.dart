@@ -130,7 +130,7 @@ Future<QrFlowOutcome> openArtifactFromQr(
 
 /// Mời mua vé của địa điểm chứa hiện vật [artifactId]. Biết được địa điểm
 /// (qua điểm tham quan trong danh mục) thì mở thẳng màn mua của nó; không thì
-/// dùng cách đoán của sheet beacon ([openTicketsForLockedBeacon]).
+/// dùng cách đoán của sheet beacon — cả hai nằm ở [openTicketsForLockedBeacon].
 Future<void> _offerTicket(BuildContext context, String artifactId) async {
   final buy = await showModalBottomSheet<bool>(
     context: context,
@@ -141,12 +141,7 @@ Future<void> _offerTicket(BuildContext context, String artifactId) async {
     builder: (_) => const TicketRequiredSheet(),
   );
   if (buy != true || !context.mounted) return;
-  final area = ArtifactRepository.instance.areaOfArtifact(artifactId);
-  if (area != null) {
-    await openTicketPurchase(context, area);
-  } else {
-    await openTicketsForLockedBeacon(context);
-  }
+  await openTicketsForLockedBeacon(context, artifactId: artifactId);
 }
 
 Future<void> _showMessage(BuildContext context, String message) {

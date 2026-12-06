@@ -88,8 +88,9 @@ class _HomeScreenV2State extends State<HomeScreenV2> {
   /// trên với hiện vật được chọn.
   void _onScanChanged() {
     if (_scan.ticketRequired && !_sheetShown && mounted) {
+      final artifactId = _scan.ticketArtifactId;
       _scan.consumeTicketRequired();
-      _showTicketRequiredSheet();
+      _showTicketRequiredSheet(artifactId);
       return;
     }
     final artifact = _scan.detected;
@@ -128,8 +129,10 @@ class _HomeScreenV2State extends State<HomeScreenV2> {
   }
 
   /// Beacon gần nhất thuộc địa điểm bán vé mà khách chưa có vé — backend
-  /// giấu hiện vật của nó, nên thay vì im lặng thì mời mua vé.
-  Future<void> _showTicketRequiredSheet() async {
+  /// giấu hiện vật của nó (hoặc từ chối lượt ghé), nên thay vì im lặng thì mời
+  /// mua vé. Biết hiện vật [artifactId] thì mở đúng màn mua của địa điểm chứa
+  /// nó, như quét QR.
+  Future<void> _showTicketRequiredSheet(String? artifactId) async {
     _sheetShown = true;
     final buy = await showModalBottomSheet<bool>(
       context: context,
@@ -140,7 +143,9 @@ class _HomeScreenV2State extends State<HomeScreenV2> {
       builder: (_) => const TicketRequiredSheet(),
     );
     _sheetShown = false;
-    if (buy == true && mounted) await openTicketsForLockedBeacon(context);
+    if (buy == true && mounted) {
+      await openTicketsForLockedBeacon(context, artifactId: artifactId);
+    }
   }
 
   void _showBeaconSheet(Artifact artifact) {

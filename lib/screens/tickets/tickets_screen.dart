@@ -212,11 +212,21 @@ Future<void> openTickets(BuildContext context) async {
   navigator.push(MaterialPageRoute(builder: (_) => const TicketsScreen()));
 }
 
-/// Từ sheet "cần mua vé" khi quét beacon. Backend không cho biết beacon bị
-/// khoá thuộc địa điểm nào (bộ UUID/major/minor không công khai), nên đoán:
-/// đúng một địa điểm đang bán vé mà khách chưa có vé → mở thẳng màn mua của
-/// nó; không thì mở danh sách để khách tự chọn.
-Future<void> openTicketsForLockedBeacon(BuildContext context) async {
+/// Từ sheet "cần mua vé" khi quét beacon/QR. Biết hiện vật [artifactId] (QR,
+/// hay beacon đã resolve ra hiện vật mà backend từ chối lượt ghé) và danh mục
+/// biết nó thuộc địa điểm nào → mở thẳng màn mua của địa điểm đó. Không thì
+/// đoán, vì backend không cho biết beacon bị khoá thuộc địa điểm nào (bộ
+/// UUID/major/minor không công khai): đúng một địa điểm đang bán vé mà khách
+/// chưa có vé → mở thẳng màn mua của nó; không thì mở danh sách để khách tự
+/// chọn.
+Future<void> openTicketsForLockedBeacon(
+  BuildContext context, {
+  String? artifactId,
+}) async {
+  final known = artifactId == null
+      ? null
+      : ArtifactRepository.instance.areaOfArtifact(artifactId);
+  if (known != null) return openTicketPurchase(context, known);
   final repo = TicketRepository.instance;
   final areas = ArtifactRepository.instance.tourismAreas;
   TourismArea? only;

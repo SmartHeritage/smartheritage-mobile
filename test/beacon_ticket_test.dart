@@ -8,9 +8,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:smartheritage/config.dart';
 import 'package:smartheritage/data/artifact_repository.dart';
+import 'package:smartheritage/data/attraction.dart';
 import 'package:smartheritage/data/beacon_repository.dart';
 import 'package:smartheritage/data/mock_data.dart';
 import 'package:smartheritage/data/ticket_repository.dart';
+import 'package:smartheritage/screens/home/home_screen.dart'
+    show BeaconDetectedSheet;
 import 'package:smartheritage/screens/home/home_screen_v2.dart';
 import 'package:smartheritage/screens/tickets/ticket_purchase_screen.dart';
 import 'package:smartheritage/services/api_client.dart';
@@ -56,8 +59,13 @@ class _FakeSource implements BeaconSource {
 /// Beacon 101 thuộc Bảo tàng Huế (bán vé) — chưa có vé thì backend giấu:
 /// resolve trả `resolved: false`, lookup 403. Beacon 999 là beacon lạ (404).
 /// [paid] = khách đã mua vé, beacon 101 resolve ra hiện vật như thường.
+/// [scanStatus] = mã `POST /scans` trả (403: vé hết hạn/bị huỷ sau lần resolve
+/// đầu phiên — backend kiểm vé ở route này). [fptSells] = Đại học FPT cũng bán
+/// vé, để app không đoán được địa điểm.
 class _Backend {
   bool paid = false;
+  int scanStatus = 201;
+  bool fptSells = false;
   final paths = <String>[];
 
   ApiClient api() => ApiClient(
@@ -91,7 +99,13 @@ class _Backend {
               }, 403)
             : _json({'message': 'No beacon'}, 404);
       }
-      if (path == '/scans') return _json({'created': true}, 201);
+      if (path == '/scans') {
+        return scanStatus == 201
+            ? _json({'created': true}, 201)
+            : _json({
+                'message': 'An ACTIVE SitePass is required for this experience',
+              }, scanStatus);
+      }
       if (path == '/tourism-areas') {
         return _json([
           {'id': 'hue', 'name': 'Bảo tàng Huế'},
@@ -107,6 +121,13 @@ class _Backend {
               'tourismAreaId': 'hue',
               'name': 'Vé người lớn',
               'amount': 50000,
+            },
+          if (area == 'fpt' && fptSells)
+            {
+              'id': 'pkg-fpt',
+              'tourismAreaId': 'fpt',
+              'name': 'Vé sinh viên',
+              'amount': 30000,
             },
         ]);
       }
@@ -237,6 +258,136 @@ void main() {
       expect(find.byType(TicketPurchaseScreen), findsOneWidget);
       expect(find.text('Bảo tàng Huế'), findsOneWidget);
       expect(find.textContaining('Thanh toán 50.000'), findsOneWidget);
+
+      scan.stopScan();
+      await tester.pump();
+    },
+  );
+
+  test(
+    'vé hết hạn giữa phiên: backend từ chối lượt ghé thì không báo hiện vật '
+    'mà mời mua vé, kèm hiện vật để biết địa điểm',
+    () async {
+      // Resolve vẫn ra hiện vật, nhưng POST /scans (backend kiểm vé) bị 403.
+      backend.paid = true;
+      backend.scanStatus = 403;
+      await scan.startScan();
+      source.emit([_heard(101)]);
+      await pumpEventQueue();
+
+      expect(scan.detected, isNull);
+      expect(scan.ticketRequired, isTrue);
+      expect(scan.ticketArtifactId, 'uuid-1');
+      scan.consumeTicketRequired();
+      expect(scan.ticketArtifactId, isNull);
+
+      // Beacon bị khoá tới khi mua vé: nhịp sau không gửi lại, không báo lại.
+      source.emit([_heard(101)]);
+      await pumpEventQueue();
+      expect(count('/scans'), 1);
+      expect(scan.detected, isNull);
+      expect(scan.ticketRequired, isFalse);
+    },
+  );
+
+  test('bị từ chối rồi mua vé: hiện vật được báo ngay, không chờ cooldown',
+      () async {
+    backend.paid = true;
+    backend.scanStatus = 403;
+    await scan.startScan();
+    source.emit([_heard(101)]);
+    await pumpEventQueue();
+    expect(scan.ticketRequired, isTrue);
+
+    backend.scanStatus = 201;
+    scan.forgetTicketBeacons();
+    source.emit([_heard(101)]);
+    await pumpEventQueue();
+
+    expect(scan.ticketRequired, isFalse);
+    expect(scan.detected?.id, 'uuid-1');
+  });
+
+  test('ghi lượt ghé lỗi máy chủ (không phải 403) vẫn báo hiện vật', () async {
+    backend.paid = true;
+    backend.scanStatus = 503;
+    await scan.startScan();
+    source.emit([_heard(101)]);
+    await pumpEventQueue();
+
+    expect(scan.detected?.id, 'uuid-1');
+    expect(scan.ticketRequired, isFalse);
+  });
+
+  test('bản V1 cũ: lượt ghé bị từ chối thì im, không mời mua vé', () async {
+    BeaconScanController.detectTicketRequired = false;
+    backend.paid = true;
+    backend.scanStatus = 403;
+    await scan.startScan();
+    source.emit([_heard(101)]);
+    await pumpEventQueue();
+    source.emit([_heard(101)]);
+    await pumpEventQueue();
+
+    expect(scan.detected, isNull);
+    expect(scan.ticketRequired, isFalse);
+    expect(count('/scans'), 1);
+  });
+
+  testWidgets(
+    'trang chủ V2: lượt ghé bị từ chối → sheet "cần vé" → mở đúng địa điểm '
+    'của hiện vật dù nhiều nơi đang bán vé',
+    (tester) async {
+      backend.paid = true;
+      backend.scanStatus = 403;
+      backend.fptSells = true;
+      ArtifactRepository.instance.setArtifactsForTest(
+        [
+          Artifact.fromJson({
+            'id': 'uuid-1',
+            'name': 'Trống đồng Đông Sơn',
+            'attractionId': 'hall',
+          }),
+        ],
+        attractions: [
+          Attraction.fromJson({
+            'id': 'hall',
+            'name': 'Sảnh chính',
+            'tourismAreaId': 'fpt',
+          }),
+        ],
+        areas: [
+          TourismArea.fromJson({'id': 'hue', 'name': 'Bảo tàng Huế'}),
+          TourismArea.fromJson({'id': 'fpt', 'name': 'Đại học FPT'}),
+        ],
+      );
+
+      tester.view.physicalSize = const Size(800 * 3, 1200 * 3);
+      tester.view.devicePixelRatio = 3.0;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: const Scaffold(body: HomeScreenV2()),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+
+      await scan.startScan();
+      source.emit([_heard(101)]);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(TicketRequiredSheet), findsOneWidget);
+      expect(find.byType(BeaconDetectedSheet), findsNothing);
+
+      await tester.tap(find.text('Mở khoá đầy đủ').last);
+      await tester.pumpAndSettle();
+
+      // Không đoán: hai địa điểm cùng bán vé mà vẫn mở thẳng địa điểm chứa
+      // hiện vật, như quét QR.
+      expect(find.byType(TicketPurchaseScreen), findsOneWidget);
+      expect(find.text('Đại học FPT'), findsOneWidget);
+      expect(find.textContaining('Thanh toán 30.000'), findsOneWidget);
 
       scan.stopScan();
       await tester.pump();

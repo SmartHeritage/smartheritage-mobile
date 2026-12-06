@@ -484,6 +484,29 @@ class AppLocalizationsVi extends AppLocalizations {
   String get videoSubtitles => 'Video có phụ đề tiếng Việt và tiếng Anh';
 
   @override
+  String get videoEmpty => 'Hiện vật này chưa có video.';
+
+  @override
+  String get videoPlay => 'Phát video';
+
+  @override
+  String get videoPause => 'Tạm dừng';
+
+  @override
+  String get videoFullscreen => 'Toàn màn hình';
+
+  @override
+  String get videoExitFullscreen => 'Thoát toàn màn hình';
+
+  @override
+  String get videoLoadFailed =>
+      'Không phát được video. Kiểm tra mạng rồi thử lại.';
+
+  @override
+  String get videoSitePassRequired =>
+      'Cần mở khoá gói đầy đủ của địa điểm này để xem video.';
+
+  @override
   String get audioViewArtifact => 'Xem chi tiết hiện vật';
 
   @override

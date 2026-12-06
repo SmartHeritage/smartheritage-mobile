@@ -9,6 +9,7 @@ import '../../l10n/l10n.dart';
 import '../../state/auth_state.dart';
 import '../../state/language_state.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/artifact_video_player.dart';
 import '../../widgets/artifact_widgets.dart';
 import '../../widgets/assistant_icon.dart';
 import '../../widgets/nested_tab_scroll.dart';
@@ -57,6 +58,10 @@ class ArtifactDetailScreen extends StatefulWidget {
   /// Nút hỏi trợ lý ảo về hiện vật — chỉ bản V2 ([AppConfig.homeV2], mặc định
   /// bật). Gán được trong widget test.
   static bool showChat = AppConfig.homeV2;
+
+  /// Tab Video phát video thật admin tải lên ([ArtifactVideoPlayer]) — chỉ bản
+  /// V2; V1 giữ khung giả cũ. Gán được trong widget test.
+  static bool playVideo = AppConfig.homeV2;
 
   @override
   State<ArtifactDetailScreen> createState() => _ArtifactDetailScreenState();
@@ -681,6 +686,7 @@ class _VideoTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (ArtifactDetailScreen.playVideo) return _buildVideo(context);
     return CustomScrollView(
       slivers: [
         ...nestedOverlapInjector(context),
@@ -762,6 +768,58 @@ class _VideoTab extends StatelessWidget {
                 const SizedBox(height: 20),
               ],
             ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// V2: video chính của hiện vật (backend chỉ trả một — `videoUrl`); chưa có
+  /// thì báo, không vẽ khung giả.
+  Widget _buildVideo(BuildContext context) {
+    final l10n = context.l10n;
+    final hasVideo = artifact.videoUrl != null;
+    return CustomScrollView(
+      slivers: [
+        ...nestedOverlapInjector(context),
+        SliverPadding(
+          padding: EdgeInsets.fromLTRB(
+            20,
+            16,
+            20,
+            32 + MediaQuery.paddingOf(context).bottom,
+          ),
+          sliver: SliverList.list(
+            children: hasVideo
+                ? [
+                    ArtifactVideoPlayer(artifact: artifact),
+                    const SizedBox(height: 10),
+                    Text(
+                      artifact.name,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                  ]
+                : [
+                    const SizedBox(height: 40),
+                    const Icon(
+                      Icons.videocam_off_outlined,
+                      size: 40,
+                      color: AppColors.textSecondary,
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      l10n.videoEmpty,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ],
           ),
         ),
       ],

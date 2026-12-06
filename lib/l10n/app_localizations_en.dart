@@ -486,6 +486,29 @@ class AppLocalizationsEn extends AppLocalizations {
   String get videoSubtitles => 'Videos have Vietnamese and English subtitles';
 
   @override
+  String get videoEmpty => 'This artifact has no video yet.';
+
+  @override
+  String get videoPlay => 'Play video';
+
+  @override
+  String get videoPause => 'Pause';
+
+  @override
+  String get videoFullscreen => 'Full screen';
+
+  @override
+  String get videoExitFullscreen => 'Exit full screen';
+
+  @override
+  String get videoLoadFailed =>
+      'Couldn\'t play the video. Check your connection and try again.';
+
+  @override
+  String get videoSitePassRequired =>
+      'Unlock the full pass for this site to watch the video.';
+
+  @override
   String get audioViewArtifact => 'View artifact details';
 
   @override

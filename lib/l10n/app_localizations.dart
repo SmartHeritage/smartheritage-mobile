@@ -914,6 +914,48 @@ abstract class AppLocalizations {
   /// **'Video có phụ đề tiếng Việt và tiếng Anh'**
   String get videoSubtitles;
 
+  /// No description provided for @videoEmpty.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hiện vật này chưa có video.'**
+  String get videoEmpty;
+
+  /// No description provided for @videoPlay.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phát video'**
+  String get videoPlay;
+
+  /// No description provided for @videoPause.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tạm dừng'**
+  String get videoPause;
+
+  /// No description provided for @videoFullscreen.
+  ///
+  /// In vi, this message translates to:
+  /// **'Toàn màn hình'**
+  String get videoFullscreen;
+
+  /// No description provided for @videoExitFullscreen.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thoát toàn màn hình'**
+  String get videoExitFullscreen;
+
+  /// No description provided for @videoLoadFailed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không phát được video. Kiểm tra mạng rồi thử lại.'**
+  String get videoLoadFailed;
+
+  /// No description provided for @videoSitePassRequired.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cần mở khoá gói đầy đủ của địa điểm này để xem video.'**
+  String get videoSitePassRequired;
+
   /// No description provided for @audioViewArtifact.
   ///
   /// In vi, this message translates to:

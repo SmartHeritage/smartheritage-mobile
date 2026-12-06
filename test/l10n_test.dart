@@ -41,7 +41,8 @@ void main() {
 
   setUp(() async {
     SharedPreferences.setMockInitialValues({'visitor.language': 'vi'});
-    // Backend giả: có một hiện vật với nội dung vi/en/ja → màn ngôn ngữ có ja.
+    // Backend giả: có một hiện vật với nội dung vi/en/ja/ko → màn ngôn ngữ có
+    // ja (đã dịch giao diện) và ko (chưa dịch).
     final api = ApiClient(
       baseUrl: 'http://test.local/api/v1',
       httpClient: MockClient((req) async {
@@ -51,7 +52,7 @@ void main() {
               'id': 'a1',
               'name': 'Trống đồng',
               'language': {
-                'available': ['vi', 'en', 'ja'],
+                'available': ['vi', 'en', 'ja', 'ko'],
               },
             },
           ]);
@@ -69,14 +70,16 @@ void main() {
     await language.load();
   });
 
-  test('mọi khoá trong bản tiếng Việt đều có bản tiếng Anh', () {
+  test('mọi khoá trong bản tiếng Việt đều có bản tiếng Anh và tiếng Nhật', () {
     Map<String, dynamic> read(String f) =>
         jsonDecode(File('lib/l10n/$f').readAsStringSync())
             as Map<String, dynamic>;
     final vi = read('app_vi.arb').keys.where((k) => !k.startsWith('@'));
-    final en = read('app_en.arb');
-    final missing = vi.where((k) => !en.containsKey(k)).toList();
-    expect(missing, isEmpty);
+    for (final file in ['app_en.arb', 'app_ja.arb']) {
+      final other = read(file);
+      final missing = vi.where((k) => !other.containsKey(k)).toList();
+      expect(missing, isEmpty, reason: file);
+    }
   });
 
   test('ngôn ngữ chưa dịch giao diện thì giao diện là tiếng Anh', () async {
@@ -86,8 +89,12 @@ void main() {
     expect(language.hasUiTranslation, isTrue);
 
     await language.select('ja');
-    // Nội dung vẫn xin backend bằng ja, chỉ giao diện rơi về tiếng Anh.
-    expect(language.code, 'ja');
+    expect(language.uiLocale, const Locale('ja'));
+    expect(language.hasUiTranslation, isTrue);
+
+    await language.select('ko');
+    // Nội dung vẫn xin backend bằng ko, chỉ giao diện rơi về tiếng Anh.
+    expect(language.code, 'ko');
     expect(language.uiLocale, const Locale('en'));
     expect(language.hasUiTranslation, isFalse);
   });
@@ -111,6 +118,12 @@ void main() {
     expect(find.text('Lịch sử'), findsNothing);
     // Nút ngôn ngữ ở góc hiện đúng thứ tiếng đang chọn.
     expect(find.text('English'), findsOneWidget);
+
+    await tester.runAsync(() => language.select('ja'));
+    await tester.pump();
+    expect(find.text('ホーム'), findsOneWidget);
+    expect(find.text('履歴'), findsOneWidget);
+    expect(find.text('History'), findsNothing);
   });
 
   testWidgets('chọn ngôn ngữ chưa dịch giao diện thì báo và dùng tiếng Anh', (
@@ -139,7 +152,7 @@ void main() {
     // việc giao diện sẽ là tiếng Anh được báo sau khi xác nhận (bên dưới).
     expect(find.textContaining('Giao diện chưa có bản dịch'), findsNothing);
 
-    await tester.tap(find.text('日本語'));
+    await tester.tap(find.text('한국어'));
     await tester.pump();
     await tester.runAsync(() async {
       await tester.tap(find.text('Xác nhận'));
@@ -148,6 +161,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(language.uiLocale, const Locale('en'));
-    expect(find.textContaining("isn't available in 日本語 yet"), findsOneWidget);
+    expect(find.textContaining("isn't available in 한국어 yet"), findsOneWidget);
   });
 }

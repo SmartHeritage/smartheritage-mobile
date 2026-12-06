@@ -12,6 +12,7 @@
 	<array>
 		<string>vi</string>
 		<string>en</string>
+		<string>ja</string>
 	</array>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Ứng dụng cần vị trí của bạn để nhận tín hiệu iBeacon cạnh hiện vật (tự mở giới thiệu và thuyết minh), hiển thị bạn trên bản đồ khu di tích và tính khoảng cách tới các hiện vật.</string>

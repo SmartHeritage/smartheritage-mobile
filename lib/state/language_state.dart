@@ -54,9 +54,11 @@ class LanguageController extends ChangeNotifier {
 
   String get code => _code;
 
-  /// Ngôn ngữ đã có bản dịch GIAO DIỆN (file `lib/l10n/app_<mã>.arb`). Nội dung
-  /// (hiện vật, tin tức) thì theo backend, có thể có nhiều thứ tiếng hơn.
-  static const uiLanguages = ['vi', 'en'];
+  /// Ngôn ngữ đã có bản dịch GIAO DIỆN (file `lib/l10n/app_<mã>.arb`; tiếng Nhật
+  /// thêm 2026-12-06). Nội dung (hiện vật, tin tức) thì theo backend, có thể có
+  /// nhiều thứ tiếng hơn. Thêm thứ tiếng mới: thêm cả vào `CFBundleLocalizations`
+  /// ở `ios/Runner/Info.plist`.
+  static const uiLanguages = ['vi', 'en', 'ja'];
 
   /// Ngôn ngữ giao diện: đúng [code] nếu đã dịch, chưa thì tiếng Anh — khách đã
   /// chọn ngoại ngữ thường đọc tiếng Anh dễ hơn tiếng Việt.

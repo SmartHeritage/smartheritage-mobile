@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -129,6 +130,75 @@ void main() {
     expect(expired, isTrue);
     expect(TokenStore.instance.hasSession, isFalse);
   });
+
+  // QA TC_MOB_05 / UT_TOK_06: lỗi tạm của server không được đăng xuất khách.
+  for (final transient in [429, 500, 503]) {
+    test('refresh gặp $transient thì GIỮ phiên, không báo hết hạn', () async {
+      var expired = false;
+      final api = _client(MockClient((req) async {
+        if (req.url.path.endsWith('/auth/refresh')) {
+          return http.Response(jsonEncode({'message': 'busy'}), transient);
+        }
+        return http.Response(jsonEncode({'message': 'expired'}), 401);
+      }))
+        ..onSessionExpired = () => expired = true;
+      await TokenStore.instance.save(accessToken: 'OLD', refreshToken: 'KEEP');
+
+      await expectLater(api.get('/auth/me'), throwsA(isA<ApiException>()));
+
+      expect(expired, isFalse);
+      expect(TokenStore.instance.hasSession, isTrue);
+      expect(TokenStore.instance.refreshToken, 'KEEP');
+    });
+  }
+
+  test('refresh 200 thiếu accessToken thì không văng TypeError và giữ phiên', () async {
+    final api = _client(MockClient((req) async {
+      if (req.url.path.endsWith('/auth/refresh')) {
+        return http.Response(jsonEncode({'refreshToken': 42}), 200);
+      }
+      return http.Response(jsonEncode({'message': 'expired'}), 401);
+    }));
+    await TokenStore.instance.save(accessToken: 'OLD', refreshToken: 'KEEP');
+
+    await expectLater(api.get('/auth/me'), throwsA(isA<ApiException>()));
+
+    expect(TokenStore.instance.refreshToken, 'KEEP');
+  });
+
+  test('isSessionRejectedStatus chỉ nhận 400/401/403', () {
+    expect([400, 401, 403].every(isSessionRejectedStatus), isTrue);
+    expect([408, 429, 500, 502, 503].any(isSessionRejectedStatus), isFalse);
+  });
+
+  for (final refreshStatus in [200, 401]) {
+    test('refresh cũ trả $refreshStatus không thay phiên vừa chuyển', () async {
+      final started = Completer<void>();
+      final response = Completer<http.Response>();
+      var expired = false;
+      final api = _client(MockClient((req) async {
+        if (req.url.path.endsWith('/auth/refresh')) {
+          started.complete();
+          return response.future;
+        }
+        return http.Response('{"message":"expired"}', 401);
+      }))..onSessionExpired = () => expired = true;
+      final store = TokenStore.instance;
+      await store.save(accessToken: 'OLD', refreshToken: 'OLD_R');
+      final request = expectLater(api.get('/auth/me'), throwsA(isA<ApiException>()));
+      await started.future;
+      await store.save(accessToken: 'TRANSFERRED', refreshToken: 'TRANSFERRED_R');
+      response.complete(http.Response(
+        '{"accessToken":"ROTATED_OLD","refreshToken":"ROTATED_OLD_R"}',
+        refreshStatus,
+      ));
+      await request;
+
+      expect(store.accessToken, 'TRANSFERRED');
+      expect(store.refreshToken, 'TRANSFERRED_R');
+      expect(expired, isFalse);
+    });
+  }
 
   test('204 No Content trả về null thay vì lỗi parse', () async {
     final api = _client(MockClient((req) async => http.Response('', 204)));

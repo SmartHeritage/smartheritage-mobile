@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../data/artifact_repository.dart';
 import '../../data/attraction.dart';
 import '../../data/ticket_repository.dart';
 import '../../l10n/l10n.dart';
@@ -146,6 +147,26 @@ class _TicketPurchaseScreenState extends State<TicketPurchaseScreen>
     }
   }
 
+  /// Huỷ đơn treo (không có link) rồi tạo đơn mới ngay (QA TC_PAY_04).
+  Future<void> _cancelStuckAndRetry(PaymentOrder order) async {
+    setState(() => _busy = true);
+    try {
+      await _repo.cancelOrder(order.id);
+      if (!mounted) return;
+      _poll?.cancel();
+      _idempotencyKey = null;
+      setState(() => _order = null);
+    } on ApiException catch (e) {
+      if (mounted) {
+        setState(() => _busy = false);
+        _showError(e.message);
+      }
+      return;
+    }
+    if (mounted) setState(() => _busy = false);
+    await _buy();
+  }
+
   Future<void> _openPayment(String url) async {
     final uri = Uri.tryParse(url);
     if (uri == null) return _showError(context.l10n.ticketOpenPayFailed);
@@ -217,6 +238,9 @@ class _TicketPurchaseScreenState extends State<TicketPurchaseScreen>
           _idempotencyKey = null;
           // Beacon của địa điểm này giờ mở — để bộ quét hỏi backend lại.
           BeaconScanController.instance.forgetTicketBeacons();
+          // Danh sách hiện vật đã cache còn khoá audio/mô tả đầy đủ: tải lại
+          // ngay để mở khoá, khỏi phải kéo làm mới tay (QA TC_SYNC_06).
+          unawaited(ArtifactRepository.instance.reloadForSession());
           setState(() => _order = null);
           // Nền xanh mặc định của snackBarTheme = báo thành công.
           ScaffoldMessenger.of(context).showSnackBar(
@@ -333,13 +357,20 @@ class _TicketPurchaseScreenState extends State<TicketPurchaseScreen>
             color: AppColors.textSecondary,
           ),
         ),
-      ] else if (order.isStuck)
+      ] else if (order.isStuck) ...[
         TicketNotice(
           icon: Icons.error_outline,
           message: l10n.ticketOrderStuck,
           color: AppColors.danger,
-        )
-      else
+        ),
+        const SizedBox(height: 12),
+        OutlinedButton.icon(
+          key: const ValueKey('cancel-stuck-order'),
+          onPressed: _busy ? null : () => _cancelStuckAndRetry(order),
+          icon: const Icon(Icons.refresh, size: 20),
+          label: Text(l10n.ticketCancelStuckOrder),
+        ),
+      ] else
         _waitingCard(context, order),
     ];
   }

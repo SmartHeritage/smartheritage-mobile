@@ -857,6 +857,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get googleSignInFailed => 'Google でログインできませんでした。もう一度お試しください。';
 
   @override
+  String get googleNoAccount =>
+      'この端末にはGoogleアカウントがありません。端末にGoogleアカウントを追加してから、もう一度ログインしてください。';
+
+  @override
+  String get googleAddAccount => 'Googleアカウントを追加';
+
+  @override
   String get googleAccountRejected =>
       'この Google アカウントは使用できません（メールアドレスが未確認、またはアカウントが無効です）。';
 
@@ -1185,6 +1192,29 @@ class AppLocalizationsJa extends AppLocalizations {
   String get passwordResetDone => 'パスワードを変更しました。新しいパスワードでログインしてください。';
 
   @override
+  String get visitorTransferTitle => 'この端末にログインを切り替えますか？';
+
+  @override
+  String get visitorTransferInfo =>
+      'アカウントは別の端末で使用中です。この端末でログインするには、メールに送信された6桁のコードを入力してください。確認すると、以前の端末からログアウトします。';
+
+  @override
+  String get visitorTransferConfirm => '切り替えを確認';
+
+  @override
+  String get visitorTransferRetry => 'もう一度ログインする';
+
+  @override
+  String get visitorTransferCodeRejected =>
+      'コードが間違っているか、有効期限が切れています。コードを確認するか、もう一度ログインしてください。';
+
+  @override
+  String get visitorTransferRateLimited => '試行回数が多すぎます。少し待ってからお試しください。';
+
+  @override
+  String get visitorTransferFailed => 'ログインを切り替えられませんでした。もう一度お試しください。';
+
+  @override
   String get ticketTitle => 'Pro にアップグレード';
 
   @override
@@ -1232,7 +1262,10 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get ticketOrderStuck =>
-      'ご注文の支払いページを作成できず、注文が保留のままになっています。サポートにお問い合わせください。';
+      'ご注文の支払いページを作成できませんでした。この注文をキャンセルして、新しい注文を作成してください。';
+
+  @override
+  String get ticketCancelStuckOrder => '保留中の注文をキャンセルして再試行';
 
   @override
   String get ticketOpenPayFailed => '支払いページを開けませんでした';

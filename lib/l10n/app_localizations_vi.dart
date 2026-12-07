@@ -892,6 +892,13 @@ class AppLocalizationsVi extends AppLocalizations {
       'Không đăng nhập được bằng Google. Vui lòng thử lại.';
 
   @override
+  String get googleNoAccount =>
+      'Thiết bị chưa có tài khoản Google nào. Hãy thêm tài khoản Google vào máy rồi đăng nhập lại.';
+
+  @override
+  String get googleAddAccount => 'Thêm tài khoản Google';
+
+  @override
   String get googleAccountRejected =>
       'Tài khoản Google này không dùng được (email chưa xác minh hoặc tài khoản đã bị khoá).';
 
@@ -1228,6 +1235,31 @@ class AppLocalizationsVi extends AppLocalizations {
       'Đã đổi mật khẩu. Hãy đăng nhập bằng mật khẩu mới.';
 
   @override
+  String get visitorTransferTitle => 'Chuyển đăng nhập sang thiết bị này?';
+
+  @override
+  String get visitorTransferInfo =>
+      'Tài khoản đang được dùng trên thiết bị khác. Nhập mã 6 chữ số gửi đến email của bạn để đăng nhập tại đây. Thiết bị cũ sẽ bị đăng xuất sau khi xác nhận.';
+
+  @override
+  String get visitorTransferConfirm => 'Xác nhận chuyển';
+
+  @override
+  String get visitorTransferRetry => 'Thử đăng nhập lại';
+
+  @override
+  String get visitorTransferCodeRejected =>
+      'Mã không đúng hoặc đã hết hạn. Hãy kiểm tra mã hoặc thử đăng nhập lại.';
+
+  @override
+  String get visitorTransferRateLimited =>
+      'Bạn đã thử quá nhiều lần. Vui lòng chờ rồi thử lại.';
+
+  @override
+  String get visitorTransferFailed =>
+      'Không thể chuyển đăng nhập lúc này. Vui lòng thử lại.';
+
+  @override
   String get ticketTitle => 'Mở khoá đầy đủ';
 
   @override
@@ -1279,7 +1311,10 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get ticketOrderStuck =>
-      'Không tạo được trang thanh toán cho đơn của bạn và đơn đang bị treo. Vui lòng liên hệ bộ phận hỗ trợ.';
+      'Không tạo được trang thanh toán cho đơn của bạn. Hãy huỷ đơn này rồi tạo đơn mới.';
+
+  @override
+  String get ticketCancelStuckOrder => 'Huỷ đơn treo và tạo đơn mới';
 
   @override
   String get ticketOpenPayFailed => 'Không mở được trang thanh toán';

@@ -55,6 +55,9 @@ class _FakeSource implements BeaconSource {
 
 void main() {
   final scan = BeaconScanController.instance;
+  final originalRepository = ArtifactRepository.instance;
+  const selectedId = '00000000-0000-4000-8000-000000000002';
+  const introUrl = 'https://cdn.example/an-vang-gioi-thieu.mp3';
   late _FakeSource source;
   late List<Map<String, dynamic>> scans;
   late FakeAudioPlayer player;
@@ -71,10 +74,23 @@ void main() {
     audio = AudioPlayerController(player: player);
     AudioPlayerController.instance = audio;
     AuthController.instance.setTestSession();
+    ArtifactRepository.instance = ArtifactRepository(
+      api: ApiClient(
+        baseUrl: 'http://test.local/api/v1',
+        httpClient: MockClient((request) async {
+          if (request.url.path.endsWith('/$selectedId/media')) {
+            return _json([
+              {'type': 'INTRO_AUDIO', 'url': introUrl, 'isPrimary': true},
+            ]);
+          }
+          return _json([]);
+        }),
+      ),
+    );
     ArtifactRepository.instance.setArtifactsForTest([
       Artifact.fromJson({'id': 'uuid-1', 'name': 'Trống đồng Đông Sơn'}),
       Artifact.fromJson({
-        'id': 'uuid-2',
+        'id': selectedId,
         'name': 'Ấn vàng triều Nguyễn',
         'audioUrl': 'https://cdn.example/an-vang.mp3',
       }),
@@ -105,7 +121,7 @@ void main() {
                   'minor': b['minor'],
                   'name': 'Beacon ${b['minor']}',
                   'artifactIds': b['minor'] == 101
-                      ? ['uuid-1', 'uuid-2']
+                      ? ['uuid-1', selectedId]
                       : ['uuid-3'],
                 },
             ],
@@ -122,7 +138,7 @@ void main() {
     BeaconScanController.askToChoose = AppConfig.homeV2;
     audio.close();
     AuthController.instance.resetForTest();
-    ArtifactRepository.instance.resetForTest();
+    ArtifactRepository.instance = originalRepository;
   });
 
   test(
@@ -134,7 +150,7 @@ void main() {
 
       expect(
         [for (final a in scan.detectedChoices) a.id],
-        ['uuid-1', 'uuid-2'],
+        ['uuid-1', selectedId],
       );
       expect(scans.single['minor'], 101);
       expect(scans.single.containsKey('artifactId'), isFalse);
@@ -164,9 +180,9 @@ void main() {
     source.emit([_heard(101)]);
     await pumpEventQueue();
 
-    expect(scan.detected?.id, 'uuid-2');
+    expect(scan.detected?.id, selectedId);
     expect(scan.detectedChoices, isEmpty);
-    expect(scans.single['artifactId'], 'uuid-2');
+    expect(scans.single['artifactId'], selectedId);
   });
 
   // Carousel trang chủ cũng có tên hiện vật — chỉ tìm trong popup.
@@ -207,10 +223,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Có 2 hiện vật quanh đây'), findsNothing);
-    expect(audio.artifact?.id, 'uuid-2');
-    expect(player.lastUrl, contains('an-vang'));
+    expect(audio.artifact?.id, selectedId);
+    expect(player.lastUrl, introUrl);
     expect(find.text('Đang phát thuyết minh âm thanh'), findsOneWidget);
-    expect(scans.last['artifactId'], 'uuid-2');
+    expect(scans.last['artifactId'], selectedId);
 
     audio.close();
     scan.stopScan();

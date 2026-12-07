@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/l10n.dart';
 import '../../services/api_client.dart';
+import '../../services/google_auth.dart';
 import '../../state/auth_state.dart';
 import '../../theme/app_theme.dart';
 import '../main_shell.dart';
 import 'complete_phone_screen.dart';
 import 'forgot_password_screen.dart';
 import 'register_screen.dart';
+import 'visitor_transfer_dialog.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -22,6 +24,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _passwordController = TextEditingController();
   bool _obscure = true;
   bool _busy = false;
+  bool _showingTransferPrompt = false;
 
   @override
   void dispose() {
@@ -32,29 +35,13 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> _login() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
-    setState(() => _busy = true);
-    try {
+    await _runLogin(() async {
       await AuthController.instance.signIn(
         email: _emailController.text,
         password: _passwordController.text,
       );
-      if (!mounted) return;
-      // Lấy messenger TRƯỚC khi điều hướng: pop xong thì context của màn này
-      // chết, còn messenger gốc của MaterialApp vẫn sống nên snackbar hiện
-      // được ở màn hình vừa quay về.
-      final messenger = ScaffoldMessenger.of(context);
-      final success = context.l10n.loginSuccess;
-      _leaveLoginScreen();
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(content: Text(success)),
-        );
-    } on ApiException catch (e) {
-      if (!mounted) return;
-      setState(() => _busy = false);
-      ScaffoldMessenger.of(context).showSnackBar(errorSnackBar(e.message));
-    }
+      return true;
+    });
   }
 
   void _leaveLoginScreen() {
@@ -88,22 +75,20 @@ class _LoginScreenState extends State<LoginScreen> {
       ..showSnackBar(SnackBar(content: Text(context.l10n.passwordResetDone)));
   }
 
-  Future<void> _loginWithGoogle() async {
+  Future<void> _loginWithGoogle() => _runLogin(
+    AuthController.instance.signInWithGoogle,
+    completePhone: true,
+  );
+
+  Future<void> _runLogin(
+    Future<bool> Function() signIn, {
+    bool completePhone = false,
+  }) async {
+    if (_busy) return;
     setState(() => _busy = true);
     try {
-      final ok = await AuthController.instance.signInWithGoogle();
-      if (!mounted) return;
-      if (!ok) {
-        // Huỷ màn chọn tài khoản — ở lại màn đăng nhập, không báo lỗi.
-        setState(() => _busy = false);
-        return;
-      }
-      // Google không cho số điện thoại → bắt nhập ngay. Bỏ ra thì màn kia đã
-      // đăng xuất, ở lại đây để chọn cách đăng nhập khác.
-      if (!await CompletePhoneScreen.ensure(context)) {
-        if (mounted) setState(() => _busy = false);
-        return;
-      }
+      if (!await _authenticate(signIn) || !mounted) return;
+      if (completePhone && !await CompletePhoneScreen.ensure(context)) return;
       if (!mounted) return;
       final messenger = ScaffoldMessenger.of(context);
       final success = context.l10n.loginSuccess;
@@ -111,11 +96,65 @@ class _LoginScreenState extends State<LoginScreen> {
       messenger
         ..hideCurrentSnackBar()
         ..showSnackBar(SnackBar(content: Text(success)));
+    } on GoogleNoAccountException catch (e) {
+      if (mounted) await _offerAddGoogleAccount(e.message);
     } on ApiException catch (e) {
-      if (!mounted) return;
-      setState(() => _busy = false);
-      ScaffoldMessenger.of(context).showSnackBar(errorSnackBar(e.message));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(errorSnackBar(e.message));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
+  }
+
+  /// Máy chưa có tài khoản Google: mở thẳng màn thêm tài khoản của Android.
+  Future<void> _offerAddGoogleAccount(String message) async {
+    final l10n = context.l10n;
+    final add = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        content: Text(message),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(MaterialLocalizations.of(dialogContext).cancelButtonLabel),
+          ),
+          FilledButton(
+            key: const ValueKey('add-google-account'),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(l10n.googleAddAccount),
+          ),
+        ],
+      ),
+    );
+    if (add != true || !mounted) return;
+    if (!await GoogleAuth.openAddGoogleAccount() && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(errorSnackBar(message));
+    }
+  }
+
+  Future<bool> _authenticate(Future<bool> Function() signIn) async {
+    while (mounted) {
+      try {
+        return await signIn();
+      } on ApiException catch (error) {
+        final challengeId = error.visitorTransferChallengeId;
+        if (challengeId == null) rethrow;
+        if (!mounted) return false;
+        setState(() => _showingTransferPrompt = true);
+        final result = await showDialog<VisitorTransferResult>(
+          context: context,
+          barrierDismissible: false,
+          builder: (_) => VisitorTransferDialog(challengeId: challengeId),
+        );
+        if (!mounted) return false;
+        setState(() => _showingTransferPrompt = false);
+        if (result != VisitorTransferResult.retry) {
+          return result == VisitorTransferResult.confirmed;
+        }
+      }
+    }
+    return false;
   }
 
   @override
@@ -212,7 +251,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 const SizedBox(height: 8),
                 ElevatedButton(
                   onPressed: _busy ? null : _login,
-                  child: _busy
+                  child: _busy && !_showingTransferPrompt
                       ? const SizedBox(
                           width: 20,
                           height: 20,

@@ -1,6 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 import '../config.dart';
@@ -13,8 +14,37 @@ import 'api_client.dart';
 /// Backend kiểm bằng `firebase-admin.verifyIdToken` — tức là token của
 /// **Firebase**, không phải ID token Google — nên phải đăng nhập vào Firebase
 /// bằng credential Google rồi mới xin token.
+/// Máy chưa có tài khoản Google nào (Credential Manager báo NoCredential).
+/// Màn đăng nhập bắt riêng lỗi này để mời khách thêm tài khoản, thay vì báo
+/// chung chung "đăng nhập thất bại" (QA TC_AUTH_09 / UT_AUTH_01).
+class GoogleNoAccountException extends ApiException {
+  GoogleNoAccountException(super.message);
+}
+
+/// google_sign_in_android báo NoCredentialException bằng `unknownError` kèm
+/// câu "No credential available: …" (google_sign_in_android 7.2.x).
+@visibleForTesting
+bool isNoGoogleAccountError(GoogleSignInException e) =>
+    e.code == GoogleSignInExceptionCode.unknownError &&
+    (e.description ?? '').toLowerCase().contains('no credential');
+
 class GoogleAuth {
   static GoogleAuth instance = GoogleAuth();
+
+  static const _system = MethodChannel('smartheritage/system');
+
+  /// Mở màn "Thêm tài khoản" Google của Android. `false` khi không mở được
+  /// (iOS, hoặc máy không có màn này).
+  static Future<bool> openAddGoogleAccount() async {
+    if (defaultTargetPlatform != TargetPlatform.android) return false;
+    try {
+      return await _system.invokeMethod<bool>('openAddGoogleAccount') ?? false;
+    } on PlatformException {
+      return false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
 
   Future<void>? _ready;
 
@@ -57,6 +87,9 @@ class GoogleAuth {
         return null;
       }
       debugPrint('Google sign-in: ${e.code} ${e.description}');
+      if (isNoGoogleAccountError(e)) {
+        throw GoogleNoAccountException(appStrings.googleNoAccount);
+      }
       throw ApiException(appStrings.googleSignInFailed);
     } on FirebaseException catch (e) {
       // Gồm cả lỗi thiếu cấu hình Firebase (chưa có google-services.json /

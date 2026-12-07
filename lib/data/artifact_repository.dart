@@ -286,15 +286,8 @@ class ArtifactRepository extends ChangeNotifier {
   /// GALLERY_IMAGE), theo đúng thứ tự backend sắp. Hiện vật mock (id không phải
   /// UUID) thì không có gì để hỏi.
   Future<List<GalleryImage>> fetchImages(String artifactId) async {
-    if (!_uuid.hasMatch(artifactId)) return const [];
-    final lang = language;
-    final data = await _api.get(
-      '/artifacts/$artifactId/media',
-      query: lang == null ? null : {'language': lang},
-    );
-    if (data is! List) return const [];
     return [
-      for (final m in data.whereType<Map<String, dynamic>>())
+      for (final m in await _fetchMedia(artifactId))
         if ((m['type'] == 'IMAGE' || m['type'] == 'GALLERY_IMAGE') &&
             Artifact.resolveMediaUrl(m['url'] as String?) != null)
           GalleryImage(
@@ -302,6 +295,45 @@ class ArtifactRepository extends ChangeNotifier {
             caption: m['caption'] as String?,
           ),
     ];
+  }
+
+  Future<({String url, Duration? duration})?> fetchIntroductionAudio(
+    String artifactId,
+  ) async {
+    ({String url, Duration? duration})? first;
+    for (final media in await _fetchMedia(artifactId)) {
+      if (media['type'] != 'INTRO_AUDIO') continue;
+      final url = Artifact.resolveMediaUrl(media['url'] as String?);
+      if (url == null) continue;
+      final seconds = media['durationSeconds'] as int?;
+      final track = (
+        url: url,
+        duration: seconds == null ? null : Duration(seconds: seconds),
+      );
+      if (media['isPrimary'] == true) return track;
+      first ??= track;
+    }
+    return first;
+  }
+
+  Future<Iterable<Map<String, dynamic>>> _fetchMedia(String artifactId) async {
+    if (!_uuid.hasMatch(artifactId)) return const [];
+    final lang = language;
+    final data = await _api.get(
+      '/artifacts/$artifactId/media',
+      query: lang == null ? null : {'language': lang},
+    );
+    return data is List ? data.whereType<Map<String, dynamic>>() : const [];
+  }
+
+  Future<Artifact?> fetchDetails(String artifactId) async {
+    if (!_uuid.hasMatch(artifactId)) return null;
+    final lang = language;
+    final data = await _api.get(
+      '/artifacts/$artifactId',
+      query: lang == null ? null : {'language': lang},
+    );
+    return data is Map<String, dynamic> ? artifactFromJson(data) : null;
   }
 
   /// Hiện vật không có `audioUrl` vì chưa có bản thu, hay vì tài khoản chưa có

@@ -6,6 +6,7 @@ import '../../config.dart';
 import '../../data/artifact_repository.dart';
 import '../../data/mock_data.dart';
 import '../../l10n/l10n.dart';
+import '../../state/audio_player_state.dart';
 import '../../state/auth_state.dart';
 import '../../state/language_state.dart';
 import '../../theme/app_theme.dart';
@@ -29,13 +30,17 @@ Future<bool> openArtifactDetail(
   BuildContext context,
   Artifact artifact, {
   bool replace = false,
+  bool autoplayAudio = false,
 }) async {
   // Lấy navigator trước khi chờ: lối vào từ bottom sheet đã đóng sheet, context
   // của nó không còn dùng được sau khi đăng nhập xong.
   final navigator = Navigator.of(context);
   if (!await AuthController.ensureLoggedIn(context)) return false;
   final route = MaterialPageRoute<void>(
-    builder: (_) => ArtifactDetailScreen(artifact: artifact),
+    builder: (_) => ArtifactDetailScreen(
+      artifact: artifact,
+      autoplayAudio: autoplayAudio,
+    ),
   );
   if (replace) {
     navigator.pushReplacement(route);
@@ -50,10 +55,12 @@ class ArtifactDetailScreen extends StatefulWidget {
     super.key,
     required this.artifact,
     this.initialTabIndex = 0,
+    this.autoplayAudio = false,
   });
 
   final Artifact artifact;
   final int initialTabIndex;
+  final bool autoplayAudio;
 
   /// Nút hỏi trợ lý ảo về hiện vật — chỉ bản V2 ([AppConfig.homeV2], mặc định
   /// bật). Gán được trong widget test.
@@ -79,6 +86,37 @@ class _ArtifactDetailScreenState extends State<ArtifactDetailScreen>
     vsync: this,
     initialIndex: widget.initialTabIndex,
   );
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.autoplayAudio) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _playDetailAudio();
+      });
+    }
+  }
+
+  Future<void> _playDetailAudio() async {
+    final repository = ArtifactRepository.instance;
+    final audio = AudioPlayerController.instance;
+    final id = widget.artifact.id;
+    var artifact = repository.tryById(id) ?? widget.artifact;
+    if (!artifact.hasAudio) {
+      if (audio.isIntroduction && audio.artifact?.id == id) audio.close();
+      try {
+        artifact = await repository.fetchDetails(id) ?? artifact;
+      } on Exception {
+        return;
+      }
+    }
+    if (mounted &&
+        (ModalRoute.of(context)?.isCurrent ?? true) &&
+        AuthController.instance.isLoggedIn &&
+        artifact.hasAudio) {
+      await audio.play(artifact);
+    }
+  }
 
   @override
   void dispose() {

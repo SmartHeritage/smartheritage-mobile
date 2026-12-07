@@ -13,18 +13,25 @@ import '../profile/language_screen.dart';
 /// Màn hình nghe thuyết minh, kiểu now-playing: nền gradient tối lấy từ màu
 /// của hiện vật, artwork lớn, và card nội dung hé ở dưới.
 class AudioPlayerScreen extends StatefulWidget {
-  const AudioPlayerScreen({super.key, required this.artifact});
+  const AudioPlayerScreen({
+    super.key,
+    required this.artifact,
+    this.keepCurrentTrack = false,
+  });
 
   final Artifact artifact;
+  final bool keepCurrentTrack;
 
   /// Trượt từ dưới lên khi mở. Pop tự chạy transition ngược nên nút mũi tên
   /// xuống (và swipe back) trượt xuống, giống now-playing của app nhạc.
-  static Route<void> route(Artifact artifact) {
+  static Route<void> route(Artifact artifact, {bool keepCurrentTrack = false}) {
     return PageRouteBuilder<void>(
       transitionDuration: const Duration(milliseconds: 340),
       reverseTransitionDuration: const Duration(milliseconds: 280),
-      pageBuilder: (context, animation, secondaryAnimation) =>
-          AudioPlayerScreen(artifact: artifact),
+      pageBuilder: (context, animation, secondaryAnimation) => AudioPlayerScreen(
+        artifact: artifact,
+        keepCurrentTrack: keepCurrentTrack,
+      ),
       transitionsBuilder: (context, animation, secondaryAnimation, child) {
         return SlideTransition(
           position: Tween<Offset>(
@@ -72,7 +79,8 @@ class _AudioPlayerScreenState extends State<AudioPlayerScreen> {
     // lắng nghe, gọi thẳng trong initState sẽ markNeedsBuild giữa lúc build.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      if (_controller.artifact?.id != widget.artifact.id) {
+      if (_controller.artifact?.id != widget.artifact.id ||
+          (!widget.keepCurrentTrack && _controller.isIntroduction)) {
         _controller.play(widget.artifact);
       }
     });
@@ -419,8 +427,11 @@ class _AudioPlayerScreenState extends State<AudioPlayerScreen> {
 
   /// Card nội dung thuyết minh hé ở dưới, bấm để đọc toàn văn.
   Widget _contentCard(BuildContext context, Artifact artifact) {
+    final introduction =
+        _controller.isIntroduction && _controller.artifact?.id == artifact.id;
     return GestureDetector(
-      onTap: () => _showTranscript(context, artifact),
+      onTap: () =>
+          _showTranscript(context, artifact, introduction: introduction),
       child: Container(
         width: double.infinity,
         padding: const EdgeInsets.fromLTRB(18, 14, 18, 18),
@@ -451,7 +462,9 @@ class _AudioPlayerScreenState extends State<AudioPlayerScreen> {
             Text(
               // Dòng tóm tắt có maxLines + ellipsis nên không dựng rich text
               // được — lột thẻ lấy chữ thuần, không thì hiện nguyên "<p><strong>".
-              htmlToPlainText(artifact.description),
+              introduction
+                  ? artifact.shortIntro
+                  : htmlToPlainText(artifact.description),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
@@ -467,7 +480,8 @@ class _AudioPlayerScreenState extends State<AudioPlayerScreen> {
     );
   }
 
-  void _showTranscript(BuildContext context, Artifact artifact) {
+  void _showTranscript(BuildContext context, Artifact artifact,
+      {required bool introduction}) {
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: Colors.white,
@@ -511,7 +525,10 @@ class _AudioPlayerScreenState extends State<AudioPlayerScreen> {
               ),
             ),
             const SizedBox(height: 18),
-            RichTextContent(html: artifact.description),
+            if (introduction)
+              Text(artifact.shortIntro)
+            else
+              RichTextContent(html: artifact.description),
           ],
         ),
       ),

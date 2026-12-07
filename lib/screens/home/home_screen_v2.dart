@@ -5,7 +5,6 @@ import '../../data/artifact_repository.dart';
 import '../../data/mock_data.dart';
 import '../../data/news_repository.dart';
 import '../../l10n/l10n.dart';
-import '../../state/audio_player_state.dart';
 import '../../state/auth_state.dart';
 import '../../state/beacon_scan_state.dart';
 import '../../state/news_inbox_state.dart';
@@ -101,14 +100,6 @@ class _HomeScreenV2State extends State<HomeScreenV2> {
       _showChoiceSheet(choices);
       return;
     }
-    _announce(artifact);
-  }
-
-  void _announce(Artifact artifact) {
-    // Khách chưa đăng nhập thì không tự phát — sheet mời đăng nhập để nghe.
-    if (artifact.hasAudio && AuthController.instance.isLoggedIn) {
-      AudioPlayerController.instance.play(artifact);
-    }
     _showBeaconSheet(artifact);
   }
 
@@ -125,7 +116,7 @@ class _HomeScreenV2State extends State<HomeScreenV2> {
     _sheetShown = false;
     if (picked == null || !mounted) return;
     _scan.reportChoice(picked);
-    _announce(picked);
+    _showBeaconSheet(picked);
   }
 
   /// Beacon gần nhất thuộc địa điểm bán vé mà khách chưa có vé — backend

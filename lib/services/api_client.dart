@@ -17,6 +17,7 @@ class ApiException implements Exception {
     this.isNetwork = false,
     this.code,
     this.detailCode,
+    this.visitorTransferChallengeId,
   });
 
   final String message;
@@ -30,6 +31,9 @@ class ApiException implements Exception {
   /// `INDOOR_NO_ROUTE` của chỉ đường trong nhà), nếu body có. Tách khỏi
   /// [code] để không đổi nghĩa của [code] ở các route đã dùng nó.
   final String? detailCode;
+
+  /// Thử thách chuyển phiên của lần đăng nhập vừa được máy chủ xác thực.
+  final String? visitorTransferChallengeId;
 
   /// `true` khi không gọi tới được server (mất mạng, server chưa bật, timeout).
   /// Bên gọi dùng cờ này để quyết định có rơi về dữ liệu mock hay không.
@@ -212,26 +216,31 @@ class ApiClient {
       final code = parsed is Map && parsed['code'] is String
           ? parsed['code'] as String
           : null;
+      final detail = _firstDetail(parsed);
+      final detailCode = detail?['code'];
+      final challengeId = detail?['challengeId'];
       throw ApiException(
         message,
         statusCode: status,
         code: code,
-        detailCode: _firstDetailCode(parsed),
+        detailCode: detailCode is String && detailCode.isNotEmpty ? detailCode : null,
+        visitorTransferChallengeId: status == 409 &&
+                detailCode == 'VISITOR_SESSION_ACTIVE' &&
+                challengeId is String &&
+                challengeId.isNotEmpty
+            ? challengeId
+            : null,
       );
     }
     return parsed;
   }
 
-  /// `details[0].code` nếu là chuỗi; mọi dạng khác (thiếu, không phải mảng,
-  /// phần tử không phải object) trả `null`.
-  static String? _firstDetailCode(Object? parsed) {
+  static Map<String, dynamic>? _firstDetail(Object? parsed) {
     if (parsed is! Map) return null;
     final details = parsed['details'];
     if (details is! List || details.isEmpty) return null;
     final first = details.first;
-    if (first is! Map) return null;
-    final code = first['code'];
-    return code is String && code.isNotEmpty ? code : null;
+    return first is Map<String, dynamic> ? first : null;
   }
 
   String _genericError(int status) => switch (status) {
@@ -328,7 +337,8 @@ class ApiClient {
   }
 
   Future<bool> _doRefresh() async {
-    final refreshToken = TokenStore.instance.refreshToken;
+    final store = TokenStore.instance;
+    final refreshToken = store.refreshToken;
     if (refreshToken == null) return false;
     try {
       // Không đi qua _send: request này phải là ẩn danh và không được phép
@@ -343,20 +353,55 @@ class ApiClient {
             body: jsonEncode({'refreshToken': refreshToken}),
           )
           .timeout(AppConfig.requestTimeout);
-      if (response.statusCode >= 400) {
-        await TokenStore.instance.clear();
-        onSessionExpired?.call();
+      // Một lần đăng nhập mới có thể hoàn tất trong lúc chờ refresh cũ.
+      if (store.refreshToken != refreshToken) return false;
+      // Chỉ 400/401/403 nghĩa là refresh token bị từ chối → phiên hết thật.
+      // 429/5xx là lỗi tạm của server: giữ phiên, lần sau thử lại (QA TC_MOB_05).
+      if (isSessionRejectedStatus(response.statusCode)) {
+        await store.clear();
+        if (!store.hasSession) onSessionExpired?.call();
         return false;
       }
-      final data = jsonDecode(response.body) as Map<String, dynamic>;
-      await TokenStore.instance.save(
-        accessToken: data['accessToken'] as String,
-        refreshToken: data['refreshToken'] as String,
+      if (response.statusCode >= 400) return false;
+      // Body sai dạng (thiếu token, sai kiểu) không được làm văng TypeError
+      // (QA TC_MOB_06): coi như lỗi tạm, giữ token cũ.
+      final decoded = jsonDecode(response.body);
+      final data = decoded is Map<String, dynamic> ? decoded : null;
+      final nextAccessToken = data?['accessToken'];
+      final nextRefreshToken = data?['refreshToken'];
+      if (nextAccessToken is! String ||
+          nextAccessToken.isEmpty ||
+          nextRefreshToken is! String ||
+          nextRefreshToken.isEmpty) {
+        return false;
+      }
+      await store.save(
+        accessToken: nextAccessToken,
+        refreshToken: nextRefreshToken,
       );
-      return true;
+      return store.refreshToken == nextRefreshToken;
     } catch (_) {
       // Lỗi mạng thì giữ nguyên token — lần sau còn thử lại được.
       return false;
     }
   }
+}
+
+/// Mã trả về của `/auth/refresh` cho biết refresh token bị từ chối hẳn.
+/// Mọi mã khác (429, 5xx…) là lỗi tạm — không được xoá phiên.
+bool isSessionRejectedStatus(int status) =>
+    status == 400 || status == 401 || status == 403;
+
+/// Ép kiểu JSON an toàn (QA TC_MOB_06): sai kiểu thì ném [ApiException] — thứ
+/// mà mọi màn hình đã bắt — thay vì `TypeError` làm treo spinner/crash Future.
+Map<String, dynamic> asJsonMap(Object? data) {
+  if (data is Map<String, dynamic>) return data;
+  throw ApiException(appStrings.invalidServerData);
+}
+
+/// Trường bắt buộc kiểu [T] của một object JSON; thiếu/sai kiểu → [ApiException].
+T requireJsonField<T>(Map<String, dynamic> json, String key) {
+  final value = json[key];
+  if (value is T) return value;
+  throw ApiException(appStrings.invalidServerData);
 }

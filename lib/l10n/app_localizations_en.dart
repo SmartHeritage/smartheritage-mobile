@@ -895,6 +895,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Couldn\'t sign in with Google. Please try again.';
 
   @override
+  String get googleNoAccount =>
+      'This device has no Google account yet. Add a Google account to the device, then sign in again.';
+
+  @override
+  String get googleAddAccount => 'Add Google account';
+
+  @override
   String get googleAccountRejected =>
       'This Google account can\'t be used (email not verified or account disabled).';
 
@@ -1232,6 +1239,31 @@ class AppLocalizationsEn extends AppLocalizations {
       'Password changed. Sign in with your new password.';
 
   @override
+  String get visitorTransferTitle => 'Move your sign-in to this device?';
+
+  @override
+  String get visitorTransferInfo =>
+      'Your account is in use on another device. Enter the 6-digit code sent to your email to sign in here. Confirming will sign out the other device.';
+
+  @override
+  String get visitorTransferConfirm => 'Confirm transfer';
+
+  @override
+  String get visitorTransferRetry => 'Try signing in again';
+
+  @override
+  String get visitorTransferCodeRejected =>
+      'The code is incorrect or has expired. Check it or try signing in again.';
+
+  @override
+  String get visitorTransferRateLimited =>
+      'Too many attempts. Wait a moment and try again.';
+
+  @override
+  String get visitorTransferFailed =>
+      'Couldn\'t move your sign-in. Please try again.';
+
+  @override
   String get ticketTitle => 'Upgrade to Pro';
 
   @override
@@ -1282,7 +1314,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ticketOrderStuck =>
-      'We couldn\'t create a payment page for your order and it\'s stuck. Please contact support.';
+      'We couldn\'t create a payment page for your order. Cancel it and create a new one.';
+
+  @override
+  String get ticketCancelStuckOrder => 'Cancel the stuck order and try again';
 
   @override
   String get ticketOpenPayFailed => 'Couldn\'t open the payment page';

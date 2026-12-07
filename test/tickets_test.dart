@@ -86,6 +86,10 @@ class _Backend {
       if (path == '/payments/orders' && req.method == 'POST') {
         return createResponse ?? _json(_order('PENDING'), 201);
       }
+      if (path == '/payments/orders/$_orderId/cancel' && req.method == 'POST') {
+        createResponse = null; // đơn treo đã huỷ: lần tạo sau ra link bình thường
+        return _json(_order('CANCELLED', payUrl: null));
+      }
       if (path == '/payments/orders/$_orderId') {
         if (orderStatus == 'PAID') owned.add('hue');
         return _json(_order(orderStatus));
@@ -237,7 +241,7 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('đơn treo không có link (tạo link lỗi) thì báo liên hệ quầy', (
+  testWidgets('đơn treo không có link: huỷ đơn rồi tạo đơn mới (QA TC_PAY_04)', (
     tester,
   ) async {
     backend.createResponse = _json({
@@ -248,9 +252,32 @@ void main() {
     await tester.tap(find.textContaining('Thanh toán 50.000'));
     await settle(tester);
 
-    expect(find.textContaining('liên hệ bộ phận hỗ trợ'), findsOneWidget);
+    expect(find.textContaining('Hãy huỷ đơn này'), findsOneWidget);
     expect(opened, isEmpty);
+
+    await tester.tap(find.byKey(const ValueKey('cancel-stuck-order')));
+    await settle(tester);
+
+    expect(
+      backend.requests.any(
+        (r) => r.method == 'POST' && r.url.path.endsWith('/orders/$_orderId/cancel'),
+      ),
+      isTrue,
+    );
+    final creates = backend.requests.where(
+      (r) => r.method == 'POST' && r.url.path.endsWith('/payments/orders'),
+    ).toList();
+    expect(creates, hasLength(2));
+    expect(creates[0].headers['Idempotency-Key'], isNot(creates[1].headers['Idempotency-Key']));
+    expect(opened, [Uri.parse(_payUrl)]);
+    expect(find.text('Đang chờ thanh toán'), findsOneWidget);
     await close(tester);
+  });
+
+  test('PaymentOrder.isStuck: PENDING không có link là treo, có link thì không', () {
+    expect(PaymentOrder.fromJson(_order('PENDING', payUrl: null)).isStuck, isTrue);
+    expect(PaymentOrder.fromJson(_order('PENDING')).isStuck, isFalse);
+    expect(PaymentOrder.fromJson(_order('CANCELLED', payUrl: null)).isStuck, isFalse);
   });
 
   testWidgets('địa điểm không bán vé thì báo miễn phí', (tester) async {

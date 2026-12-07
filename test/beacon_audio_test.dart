@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -6,7 +9,9 @@ import 'package:http/testing.dart';
 import 'package:smartheritage/data/artifact_repository.dart';
 import 'package:smartheritage/data/beacon_repository.dart';
 import 'package:smartheritage/data/mock_data.dart';
+import 'package:smartheritage/screens/artifact/artifact_detail_screen.dart';
 import 'package:smartheritage/screens/home/home_screen.dart';
+import 'package:smartheritage/screens/home/home_screen_v2.dart';
 import 'package:smartheritage/services/api_client.dart';
 import 'package:smartheritage/state/audio_player_state.dart';
 import 'package:smartheritage/state/auth_state.dart';
@@ -17,12 +22,12 @@ import 'package:smartheritage/widgets/mini_player_bar.dart';
 import 'support/fake_audio_player.dart';
 
 /// Giống bố cục MainShell: HomeScreen là body, mini-player ở bottom bar.
-Widget _harness() {
-  return const MaterialApp(
+Widget _harness({Widget home = const HomeScreen()}) {
+  return MaterialApp(
     home: Scaffold(
-      drawer: AppSidebar(),
-      body: HomeScreen(),
-      bottomNavigationBar: Column(
+      drawer: const AppSidebar(),
+      body: home,
+      bottomNavigationBar: const Column(
         mainAxisSize: MainAxisSize.min,
         children: [MiniPlayerBar()],
       ),
@@ -53,8 +58,8 @@ Future<void> _stopAll(WidgetTester tester) async {
 }
 
 /// Bản sao của hiện vật mock, có thêm `audioUrl` như dữ liệu thật từ backend.
-Artifact _withAudio(Artifact base, {String? audioUrl}) => Artifact(
-      id: base.id,
+Artifact _withAudio(Artifact base, {String? id, String? audioUrl}) => Artifact(
+      id: id ?? base.id,
       name: base.name,
       era: base.era,
       zone: base.zone,
@@ -74,22 +79,47 @@ void main() {
   final scan = BeaconScanController.instance;
   late FakeAudioPlayer player;
   late AudioPlayerController audio;
+  late ArtifactRepository originalRepository;
+  late FutureOr<List<Map<String, Object>>> Function() media;
 
   /// Giống dữ liệu thật: chỉ MỘT hiện vật có bản thu, và nó nằm cuối danh
   /// sách — không phải vị trí mà beacon mock từng lấy cứng (index 1).
-  final withAudioId = MockData.artifacts.last.id;
+  const withAudioId = '00000000-0000-4000-8000-000000000051';
+  const introUrl = 'https://test.local/uploads/audio/intro.mp3';
+  const detailUrl = 'https://test.local/uploads/audio/detail.mp3';
+
+  List<Map<String, Object>> audioMedia({bool withIntro = true}) => [
+        {'type': 'DETAIL_AUDIO', 'isPrimary': true, 'url': detailUrl},
+        if (withIntro) ...[
+          {'type': 'INTRO_AUDIO', 'url': 'https://test.local/old-intro.mp3'},
+          {'type': 'INTRO_AUDIO', 'isPrimary': true, 'url': introUrl},
+        ],
+      ];
 
   void seedRepository({required bool withAudio}) {
     ArtifactRepository.instance.setArtifactsForTest([
       for (final a in MockData.artifacts)
-        _withAudio(a,
-            audioUrl: withAudio && a.id == withAudioId
-                ? 'http://localhost:3000/uploads/audio/${a.id}.mp3'
-                : null),
+        if (a == MockData.artifacts.last && withAudio)
+          _withAudio(a, id: withAudioId, audioUrl: detailUrl)
+        else
+          _withAudio(a),
     ]);
   }
 
   setUp(() {
+    originalRepository = ArtifactRepository.instance;
+    media = audioMedia;
+    ArtifactRepository.instance = ArtifactRepository(
+      api: ApiClient(
+        baseUrl: 'https://test.local/api/v1',
+        httpClient: MockClient((request) async {
+          if (request.url.path.endsWith('/$withAudioId/media')) {
+            return http.Response(jsonEncode(await media()), 200);
+          }
+          return http.Response('{}', 200);
+        }),
+      ),
+    );
     // Backend không trả lời → bộ quét rơi về chọn hiện vật trong danh mục,
     // đúng luồng các test này mô tả. Không để test phụ thuộc mạng thật.
     BeaconRepository.instance = BeaconRepository(
@@ -112,7 +142,7 @@ void main() {
     AuthController.instance.resetForTest();
     scan.stopScan();
     audio.close();
-    ArtifactRepository.instance.resetForTest();
+    ArtifactRepository.instance = originalRepository;
   });
 
   testWidgets('beacon phát hiện thì tự phát thuyết minh', (tester) async {
@@ -127,11 +157,64 @@ void main() {
     expect(audio.artifact?.id, withAudioId);
     expect(audio.isPlaying, isTrue);
     // Và phải thật sự mở file, không chỉ nhích thanh tiến trình như bản cũ.
-    expect(player.lastUrl, contains(withAudioId));
+    expect(player.lastUrl, introUrl);
     // Sheet beacon hiện kèm trạng thái đang phát.
     expect(find.text('Đang phát thuyết minh âm thanh'), findsOneWidget);
 
     await _stopAll(tester);
+  });
+
+  testWidgets('V2 phát giới thiệu trước, bấm Khám phá mới phát chi tiết',
+      (tester) async {
+    await tester.pumpWidget(_harness(home: const HomeScreenV2()));
+    await _triggerDetection(tester);
+
+    try {
+      expect(player.lastUrl, introUrl);
+      await tester.ensureVisible(find.text('Khám phá ngay'));
+      await tester.tap(find.text('Khám phá ngay'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ArtifactDetailScreen), findsOneWidget);
+      expect(player.lastUrl, detailUrl);
+    } finally {
+      await _stopAll(tester);
+    }
+  });
+
+  testWidgets('thiếu bản giới thiệu thì popup không phát bản chi tiết',
+      (tester) async {
+    media = () => audioMedia(withIntro: false);
+    await tester.pumpWidget(_harness());
+    await _triggerDetection(tester);
+
+    try {
+      expect(find.byType(BeaconDetectedSheet), findsOneWidget);
+      expect(player.lastUrl, isNull);
+    } finally {
+      await _stopAll(tester);
+    }
+  });
+
+  testWidgets('giới thiệu trả về sau khi khám phá không ghi đè bản chi tiết',
+      (tester) async {
+    final response = Completer<List<Map<String, Object>>>();
+    media = () => response.future;
+    await tester.pumpWidget(_harness());
+    await _triggerDetection(tester);
+
+    try {
+      await tester.ensureVisible(find.text('Khám phá ngay'));
+      await tester.tap(find.text('Khám phá ngay'));
+      await tester.pumpAndSettle();
+      expect(player.lastUrl, detailUrl);
+
+      response.complete(audioMedia());
+      await tester.pumpAndSettle();
+      expect(player.lastUrl, detailUrl);
+    } finally {
+      await _stopAll(tester);
+    }
   });
 
   testWidgets('khách chưa đăng nhập: không tự phát, sheet mời đăng nhập',

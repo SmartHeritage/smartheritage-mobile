@@ -107,15 +107,12 @@ class PaymentOrder {
   /// Link trang thanh toán Pay2S. Null khi Pay2S chưa trả link.
   final String? payUrl;
 
-  /// Pay2S từ chối/không trả lời lúc tạo link. Đơn vẫn PENDING và backend
-  /// không có route huỷ → khách bị kẹt tới khi quản trị viên xử lý.
+  /// Pay2S từ chối/không trả lời lúc tạo link. Đơn vẫn PENDING; khách tự huỷ
+  /// được (`POST /payments/orders/:id/cancel`) rồi mua lại.
   final bool initializationFailed;
 
-  /// Đơn chờ mà không bao giờ có link — không thể trả tiền qua app.
-  bool get isStuck =>
-      status == PaymentOrderStatus.pending &&
-      payUrl == null &&
-      initializationFailed;
+  /// Đơn chờ mà không có link — không thể trả tiền qua app, chỉ huỷ được.
+  bool get isStuck => status == PaymentOrderStatus.pending && payUrl == null;
 }
 
 /// Lỗi mua vé đã dịch sang câu cho khách. [alreadyOwned] khi backend báo
@@ -180,7 +177,14 @@ class TicketRepository {
 
   Future<PaymentOrder> order(String id) async {
     final data = await _api.get('/payments/orders/$id');
-    return PaymentOrder.fromJson(data as Map<String, dynamic>);
+    return PaymentOrder.fromJson(asJsonMap(data));
+  }
+
+  /// Huỷ đơn PENDING chưa từng có link thanh toán (Pay2S lỗi lúc tạo link),
+  /// để khách mua lại được thay vì bị kẹt mãi (QA TC_PAY_04).
+  Future<PaymentOrder> cancelOrder(String id) async {
+    final data = await _api.post('/payments/orders/$id/cancel');
+    return PaymentOrder.fromJson(asJsonMap(data));
   }
 
   /// Tạo đơn Pay2S cho gói đang bán của địa điểm.
@@ -200,7 +204,7 @@ class TicketRepository {
         body: {'tourismAreaId': tourismAreaId},
         headers: {'Idempotency-Key': idempotencyKey},
       );
-      return PaymentOrder.fromJson(data as Map<String, dynamic>);
+      return PaymentOrder.fromJson(asJsonMap(data));
     } on ApiException catch (e) {
       if (e.isNetwork) throw TicketException(e.message, isNetwork: true);
       final pendingId = _pendingOrderId(e);

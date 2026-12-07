@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../data/artifact_repository.dart';
 import '../../data/mock_data.dart';
 import '../../l10n/l10n.dart';
+import '../../services/api_client.dart';
 import '../../state/audio_player_state.dart';
 import '../../state/auth_state.dart';
 import '../../state/beacon_scan_state.dart';
@@ -59,14 +60,6 @@ class _HomeScreenState extends State<HomeScreen> {
     final artifact = _scan.detected;
     if (artifact == null || _sheetShown || !mounted) return;
     _scan.consumeDetection();
-    // Phát thuyết minh ngay khi beacon phát hiện — khách không phải bấm gì.
-    // Nếu đang tắt tiếng thì vẫn chạy, chỉ im lặng. Hiện vật chưa có bản thu
-    // thì không gọi play: sheet sẽ nói rõ thay vì hứa suông. Khách chưa đăng
-    // nhập thì không tự phát (nghe thuyết minh phải đăng nhập — 2026-10-21);
-    // sheet mời đăng nhập để nghe.
-    if (artifact.hasAudio && AuthController.instance.isLoggedIn) {
-      AudioPlayerController.instance.play(artifact);
-    }
     _showBeaconSheet(artifact);
   }
 
@@ -414,8 +407,6 @@ class BeaconDetectedSheet extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 18),
-          // Thuyết minh đã tự phát khi beacon phát hiện; ở đây chỉ báo trạng
-          // thái và cho khách tắt/bật tiếng.
           _BeaconAudioStatus(artifact: artifact),
           const SizedBox(height: 14),
           Row(
@@ -431,7 +422,7 @@ class BeaconDetectedSheet extends StatelessWidget {
                 child: ElevatedButton(
                   onPressed: () {
                     Navigator.of(context).pop();
-                    openArtifactDetail(context, artifact);
+                    openArtifactDetail(context, artifact, autoplayAudio: true);
                   },
                   child: Text(context.l10n.beaconExploreNow),
                 ),
@@ -508,9 +499,9 @@ class _BeaconNoAudioNoticeState extends State<_BeaconNoAudioNotice> {
 /// Khách chưa đăng nhập: beacon không tự phát thuyết minh, thay vào đó mời
 /// đăng nhập — xong thì phát luôn, khách không phải tìm lại hiện vật.
 class _BeaconLoginToListen extends StatelessWidget {
-  const _BeaconLoginToListen({required this.artifact});
+  const _BeaconLoginToListen({required this.onLogin});
 
-  final Artifact artifact;
+  final VoidCallback onLogin;
 
   @override
   Widget build(BuildContext context) {
@@ -537,11 +528,7 @@ class _BeaconLoginToListen extends StatelessWidget {
             ),
           ),
           TextButton(
-            onPressed: () async {
-              if (await AuthController.ensureLoggedIn(context)) {
-                AudioPlayerController.instance.play(artifact);
-              }
-            },
+            onPressed: onLogin,
             style: TextButton.styleFrom(
               padding: const EdgeInsets.symmetric(horizontal: 10),
               minimumSize: const Size(0, 36),
@@ -598,45 +585,111 @@ class _BeaconAudioProblem extends StatelessWidget {
   }
 }
 
-class _BeaconAudioStatus extends StatelessWidget {
+class _BeaconAudioStatus extends StatefulWidget {
   const _BeaconAudioStatus({required this.artifact});
 
   final Artifact artifact;
 
   @override
+  State<_BeaconAudioStatus> createState() => _BeaconAudioStatusState();
+}
+
+class _BeaconAudioStatusState extends State<_BeaconAudioStatus> {
+  final _controller = AudioPlayerController.instance;
+  bool _hasIntroduction = false;
+  bool _loading = false;
+  bool _locked = false;
+  bool _failed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (AuthController.instance.isLoggedIn) _playIntroduction();
+  }
+
+  Future<void> _login() async {
+    if (await AuthController.ensureLoggedIn(context) && mounted) {
+      await _playIntroduction();
+    }
+  }
+
+  Future<void> _playIntroduction() async {
+    final userId = AuthController.instance.user?.id;
+    if (userId == null) return;
+    setState(() {
+      _loading = true;
+      _failed = false;
+      _locked = false;
+      _hasIntroduction = false;
+    });
+    try {
+      final track = await ArtifactRepository.instance
+          .fetchIntroductionAudio(widget.artifact.id);
+      if (!mounted) return;
+      final sameUser = AuthController.instance.user?.id == userId;
+      setState(() {
+        _hasIntroduction = sameUser && track != null;
+        _loading = false;
+      });
+      if (sameUser &&
+          track != null &&
+          (ModalRoute.of(context)?.isCurrent ?? true)) {
+        await _controller.playIntroduction(
+          widget.artifact,
+          track.url,
+          duration: track.duration,
+        );
+      }
+    } on Exception catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _loading = false;
+        _locked = error is ApiException && error.statusCode == 403;
+        _failed = !_locked;
+      });
+    }
+  }
+
+  Widget _retry(BuildContext context) => _BeaconAudioProblem(
+        text: context.l10n.audioPlayFailed,
+        action: TextButton(
+          onPressed: _playIntroduction,
+          style: TextButton.styleFrom(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            minimumSize: const Size(0, 36),
+          ),
+          child: Text(context.l10n.retry),
+        ),
+      );
+
+  @override
   Widget build(BuildContext context) {
-    final controller = AudioPlayerController.instance;
+    final controller = _controller;
     return ListenableBuilder(
-      // Nghe cả đăng nhập: khách đăng nhập từ chính sheet này thì đổi sang
-      // trạng thái đang phát.
       listenable: Listenable.merge([controller, AuthController.instance]),
       builder: (context, _) {
-        if (!artifact.hasAudio) {
-          return _BeaconNoAudioNotice(artifact: artifact);
-        }
         if (!AuthController.instance.isLoggedIn) {
-          return _BeaconLoginToListen(artifact: artifact);
+          return _BeaconLoginToListen(onLogin: _login);
         }
-        // Báo đúng trạng thái player thay vì luôn "đang phát": file mở không
-        // được mà vẫn ghi đang phát thì khách chỉ thấy im lặng, không biết
-        // bấm gì.
-        if (controller.artifact?.id == artifact.id) {
-          if (controller.error != null) {
-            return _BeaconAudioProblem(
-              text: context.l10n.audioPlayFailed,
-              action: TextButton(
-                onPressed: () => controller.play(artifact),
-                style: TextButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                  minimumSize: const Size(0, 36),
-                ),
-                child: Text(context.l10n.retry),
-              ),
-            );
-          }
-          if (controller.isLoading) {
-            return _BeaconAudioProblem(text: context.l10n.audioLoading);
-          }
+        final active = controller.isIntroduction &&
+            controller.artifact?.id == widget.artifact.id;
+        if (_loading || (active && controller.isLoading)) {
+          return _BeaconAudioProblem(text: context.l10n.audioLoading);
+        }
+        if (_locked) {
+          return _BeaconAudioProblem(text: context.l10n.audioSitePassRequired);
+        }
+        if (_failed || (active && controller.error != null)) {
+          return _retry(context);
+        }
+        if (!_hasIntroduction) {
+          return _BeaconNoAudioNotice(artifact: widget.artifact);
+        }
+        if (!active) {
+          return TextButton(
+            onPressed: _playIntroduction,
+            child: Text(context.l10n.artifactListen),
+          );
         }
         final muted = controller.isMuted;
         return Container(

@@ -83,10 +83,12 @@ class AudioPlayerController extends ChangeNotifier {
 
   bool get isPlaying => _player.playing;
 
-  /// Độ dài thật của bản thu. Trong lúc chưa tải xong metadata thì tạm lấy
-  /// `audioDuration` mà backend ghi sẵn, để thanh tiến trình không nhảy.
-  Duration get duration =>
-      _player.duration ?? parseDuration(artifact?.audioDuration ?? '');
+  /// Độ dài thật của bản thu hoặc độ dài backend gửi trước khi nạp xong.
+  Duration get duration => _player.duration ?? _fallbackDuration;
+
+  Duration _fallbackDuration = Duration.zero;
+  bool _isIntroduction = false;
+  bool get isIntroduction => _isIntroduction;
 
   Duration get position => _player.position;
 
@@ -149,20 +151,40 @@ class AudioPlayerController extends ChangeNotifier {
 
   /// URL của file đang nạp trong player — để biết bản thu của hiện vật đã đổi.
   String? _loadedUrl;
+  int _playRequest = 0;
 
   /// Mở bản thu của [next] rồi phát. Cùng hiện vật **và cùng file** thì phát
   /// tiếp chứ không tải lại từ đầu.
-  Future<void> play(Artifact next) async {
+  Future<void> play(Artifact next) => _play(
+        next,
+        next.audioUrl,
+        parseDuration(next.audioDuration),
+      );
+
+  Future<void> playIntroduction(
+    Artifact next,
+    String url, {
+    Duration? duration,
+  }) => _play(next, url, duration ?? Duration.zero, introduction: true);
+
+  Future<void> _play(
+    Artifact next,
+    String? url,
+    Duration duration, {
+    bool introduction = false,
+  }) async {
     // Mở một hiện vật ngoài danh sách (trang chi tiết, beacon) = thôi nghe
     // theo danh sách, khỏi hết bài lại nhảy sang bài của danh sách cũ.
-    if (!queue.any((a) => a.id == next.id)) queue = const [];
+    if (introduction || !queue.any((a) => a.id == next.id)) queue = const [];
     // So cả URL: admin thay bản thu (vd. tạo bằng giọng máy) rồi khách kéo
     // xuống làm mới thì id giữ nguyên mà file đã khác — trước đây player cứ
     // phát lại file cũ (đã bị xoá) hoặc giữ lỗi cũ và im lặng tới khi kill app.
     // Lần trước lỗi thì cũng nạp lại, để lần bấm sau là một lần thử mới.
     if (artifact?.id == next.id &&
+        _isIntroduction == introduction &&
         _player.audioSource != null &&
-        _loadedUrl == next.audioUrl &&
+        _loadedUrl == url &&
+        url != null &&
         error == null) {
       artifact = next;
       await _player.play();
@@ -170,36 +192,42 @@ class AudioPlayerController extends ChangeNotifier {
       return;
     }
 
+    final request = ++_playRequest;
     artifact = next;
+    _isIntroduction = introduction;
+    _fallbackDuration = duration;
     error = null;
     _loadedUrl = null;
 
-    if (!next.hasAudio) {
+    if (url == null || url.isEmpty) {
       // Không có file thì dừng hẳn — thà nói "chưa có thuyết minh" còn hơn
       // chạy một thanh tiến trình rỗng như bản demo cũ.
       error = appStrings.audioNoRecording;
+      isLoading = false;
       await _player.stop();
+      if (request != _playRequest) return;
       notifyListeners();
-      unawaited(_explainMissingAudio(next));
+      unawaited(_explainMissingAudio(next, request));
       return;
     }
 
     isLoading = true;
     notifyListeners();
-    final url = next.audioUrl!;
     try {
-      await _load(url);
+      await _load(url, request);
     } catch (_) {
+      if (request != _playRequest) return;
       // RELEASE-BE-02: audio được bảo vệ — hỏi backend vì sao. Token cũ (backend
       // vẫn cho 200/206) thì nạp lại một lần với token mới.
       final status = await _explainFailure(url);
-      if ((status == 200 || status == 206) && artifact?.id == next.id) {
+      if (request != _playRequest) return;
+      if (status == 200 || status == 206) {
         try {
-          await _load(url);
+          await _load(url, request);
           return;
         } catch (_) {}
       }
-      if (artifact?.id != next.id) return;
+      if (request != _playRequest) return;
       isLoading = false;
       error = switch (status) {
         401 => appStrings.error401,
@@ -213,24 +241,26 @@ class AudioPlayerController extends ChangeNotifier {
   /// FE-R01-M4: backend ẩn `audioUrl` khi khách chưa có SitePass — nói "cần vé"
   /// thay vì "chưa có bản thuyết minh". Chỉ hỏi khi đã đăng nhập (khách chưa
   /// đăng nhập vốn được mời đăng nhập để nghe).
-  Future<void> _explainMissingAudio(Artifact next) async {
+  Future<void> _explainMissingAudio(Artifact next, int request) async {
     if (!AuthController.instance.isLoggedIn) return;
     final locked = await ArtifactRepository.instance.isContentLocked(next.id);
-    if (!locked || artifact?.id != next.id || _loadedUrl != null) return;
+    if (!locked || request != _playRequest) return;
     error = appStrings.audioSitePassRequired;
     notifyListeners();
   }
 
-  Future<void> _load(String url, {Duration? at}) async {
+  Future<void> _load(String url, int request) async {
     final headers = await ApiClient.instance.mediaHeaders(url);
+    if (request != _playRequest) return;
     await _player.setUrl(
       url,
       headers: headers.isEmpty ? null : headers,
-      initialPosition: at,
     );
-    _loadedUrl = url;
+    if (request != _playRequest) return;
     await _player.setSpeed(speed);
     await _player.setVolume(isMuted ? 0 : 1);
+    if (request != _playRequest) return;
+    _loadedUrl = url;
     isLoading = false;
     notifyListeners();
     await _player.play();
@@ -276,15 +306,18 @@ class AudioPlayerController extends ChangeNotifier {
       return;
     }
     final wasPlaying = _player.playing;
+    final request = _playRequest;
     try {
       final headers = await api.mediaHeaders(url);
+      if (request != _playRequest) return;
       await _player.setUrl(
         url,
         headers: headers.isEmpty ? null : headers,
         initialPosition: target,
       );
-      if (wasPlaying) await _player.play();
+      if (request == _playRequest && wasPlaying) await _player.play();
     } catch (_) {
+      if (request != _playRequest) return;
       error = appStrings.audioPlayFailed;
     }
     notifyListeners();
@@ -295,8 +328,11 @@ class AudioPlayerController extends ChangeNotifier {
   static void stopForSessionChange() => _instance?.close();
 
   void close() {
+    _playRequest++;
     _player.stop();
     _loadedUrl = null;
+    _isIntroduction = false;
+    _fallbackDuration = Duration.zero;
     artifact = null;
     queue = const [];
     error = null;

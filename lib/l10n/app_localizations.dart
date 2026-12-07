@@ -1660,6 +1660,18 @@ abstract class AppLocalizations {
   /// **'Không đăng nhập được bằng Google. Vui lòng thử lại.'**
   String get googleSignInFailed;
 
+  /// No description provided for @googleNoAccount.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thiết bị chưa có tài khoản Google nào. Hãy thêm tài khoản Google vào máy rồi đăng nhập lại.'**
+  String get googleNoAccount;
+
+  /// No description provided for @googleAddAccount.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thêm tài khoản Google'**
+  String get googleAddAccount;
+
   /// No description provided for @googleAccountRejected.
   ///
   /// In vi, this message translates to:
@@ -2266,6 +2278,48 @@ abstract class AppLocalizations {
   /// **'Đã đổi mật khẩu. Hãy đăng nhập bằng mật khẩu mới.'**
   String get passwordResetDone;
 
+  /// No description provided for @visitorTransferTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chuyển đăng nhập sang thiết bị này?'**
+  String get visitorTransferTitle;
+
+  /// No description provided for @visitorTransferInfo.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tài khoản đang được dùng trên thiết bị khác. Nhập mã 6 chữ số gửi đến email của bạn để đăng nhập tại đây. Thiết bị cũ sẽ bị đăng xuất sau khi xác nhận.'**
+  String get visitorTransferInfo;
+
+  /// No description provided for @visitorTransferConfirm.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xác nhận chuyển'**
+  String get visitorTransferConfirm;
+
+  /// No description provided for @visitorTransferRetry.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thử đăng nhập lại'**
+  String get visitorTransferRetry;
+
+  /// No description provided for @visitorTransferCodeRejected.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mã không đúng hoặc đã hết hạn. Hãy kiểm tra mã hoặc thử đăng nhập lại.'**
+  String get visitorTransferCodeRejected;
+
+  /// No description provided for @visitorTransferRateLimited.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn đã thử quá nhiều lần. Vui lòng chờ rồi thử lại.'**
+  String get visitorTransferRateLimited;
+
+  /// No description provided for @visitorTransferFailed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không thể chuyển đăng nhập lúc này. Vui lòng thử lại.'**
+  String get visitorTransferFailed;
+
   /// No description provided for @ticketTitle.
   ///
   /// In vi, this message translates to:
@@ -2353,8 +2407,14 @@ abstract class AppLocalizations {
   /// No description provided for @ticketOrderStuck.
   ///
   /// In vi, this message translates to:
-  /// **'Không tạo được trang thanh toán cho đơn của bạn và đơn đang bị treo. Vui lòng liên hệ bộ phận hỗ trợ.'**
+  /// **'Không tạo được trang thanh toán cho đơn của bạn. Hãy huỷ đơn này rồi tạo đơn mới.'**
   String get ticketOrderStuck;
+
+  /// No description provided for @ticketCancelStuckOrder.
+  ///
+  /// In vi, this message translates to:
+  /// **'Huỷ đơn treo và tạo đơn mới'**
+  String get ticketCancelStuckOrder;
 
   /// No description provided for @ticketOpenPayFailed.
   ///

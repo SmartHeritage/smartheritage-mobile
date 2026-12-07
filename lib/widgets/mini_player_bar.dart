@@ -46,7 +46,7 @@ class MiniPlayerBar extends StatelessWidget {
             ),
             child: InkWell(
               onTap: () => Navigator.of(context).push(
-                AudioPlayerScreen.route(artifact),
+                AudioPlayerScreen.route(artifact, keepCurrentTrack: true),
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,

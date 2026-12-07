@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../config.dart';
@@ -75,9 +77,11 @@ class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed && _useHomeV2) {
-      NewsRepository.instance.refresh();
-    }
+    if (state != AppLifecycleState.resumed) return;
+    if (_useHomeV2) NewsRepository.instance.refresh();
+    // Quản trị có thể đã sửa/ẩn địa điểm, hiện vật trong lúc app nằm nền:
+    // tải lại danh mục để không hiện dữ liệu cũ (QA TC_SYNC_05).
+    unawaited(ArtifactRepository.instance.reloadForSession());
   }
 
   /// Nghe thuyết minh và quét beacon phải đăng nhập (2026-10-21): đăng xuất

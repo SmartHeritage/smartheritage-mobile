@@ -172,6 +172,22 @@ class AuthController extends ChangeNotifier {
     }
   }
 
+  Future<void> confirmVisitorTransfer({
+    required String challengeId,
+    required String otp,
+  }) async {
+    _setBusy(true);
+    try {
+      final data = await _api.post('/auth/session/transfer', body: {
+        'challengeId': challengeId,
+        'otp': otp,
+      });
+      await _applyTokens(data);
+    } finally {
+      _setBusy(false);
+    }
+  }
+
   /// Đăng ký rồi đăng nhập luôn — `POST /auth/register` trả về user chứ không
   /// trả token, nên phải gọi tiếp `/auth/login` mới có phiên.
   Future<void> signUp({
@@ -294,8 +310,8 @@ class AuthController extends ChangeNotifier {
       throw ApiException(appStrings.invalidServerData);
     }
     await TokenStore.instance.save(
-      accessToken: data['accessToken'] as String,
-      refreshToken: data['refreshToken'] as String,
+      accessToken: requireJsonField<String>(data, 'accessToken'),
+      refreshToken: requireJsonField<String>(data, 'refreshToken'),
     );
     final rawUser = data['user'];
     if (rawUser is Map<String, dynamic>) {

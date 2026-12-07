@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../config.dart';
+import '../services/api_client.dart';
 import 'tiptap.dart';
 
 /// Mô hình hiện vật — dùng chung cho cả dữ liệu mẫu và dữ liệu thật từ API.
@@ -68,7 +69,8 @@ class Artifact {
     final lng = _toDouble(json['longitude']);
     final hasCoords = lat != null && lng != null;
     return Artifact(
-      id: json['id'] as String,
+      // Thiếu/sai kiểu id → ApiException (màn hình bắt được), không TypeError.
+      id: requireJsonField<String>(json, 'id'),
       name: name,
       era: (json['era'] as String?) ?? '',
       zone: attractionNames[json['attractionId']] ??

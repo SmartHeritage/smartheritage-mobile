@@ -955,6 +955,14 @@ class AppLocalizationsJa extends AppLocalizations {
   String get error403 => 'この操作を行う権限がありません。';
 
   @override
+  String error429Wait(int seconds) {
+    return 'リクエストが多すぎます。$seconds 秒後にもう一度お試しください。';
+  }
+
+  @override
+  String get error429 => 'リクエストが多すぎます。しばらくしてからもう一度お試しください。';
+
+  @override
   String get error404 => '見つかりません。';
 
   @override
@@ -1256,6 +1264,16 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get ticketPaidSuccess => '支払いが完了しました — Pro が有効になりました';
+
+  @override
+  String get ticketCancelLink => '注文をキャンセル';
+
+  @override
+  String get ticketCancelLinkWarning =>
+      'まだ支払っていない場合のみキャンセルしてください。Pay2S がキャンセルを確認すると、この支払いリンクは無効になります。';
+
+  @override
+  String get ticketOfferUnavailable => 'チケット料金を取得できませんでした。';
 
   @override
   String get ticketOrderCancelled => '支払いがキャンセルされました。もう一度アップグレードできます。';
@@ -1659,4 +1677,236 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get chatLoginMessage => 'ガイドが、見学する展示品やエリア、施設についての質問に答えます。';
+
+  @override
+  String get myTicketsTitle => 'マイチケット';
+
+  @override
+  String get myTicketsBuyNew => 'チケット購入';
+
+  @override
+  String get myTicketsChooseSiteTitle => 'チケットを購入する施設を選択';
+
+  @override
+  String get myTicketsUpcomingSection => '予定・利用中';
+
+  @override
+  String get myTicketsHistorySection => '履歴';
+
+  @override
+  String get myTicketsEmpty => 'チケットはまだありません。';
+
+  @override
+  String get myTicketsEmptyUpcoming => '予定または利用中のチケットはありません。';
+
+  @override
+  String get myTicketsEmptyHistory => '履歴のチケットはありません。';
+
+  @override
+  String get ticketStatusNotActivated => '未有効化';
+
+  @override
+  String get ticketStatusActivated => '有効化済み';
+
+  @override
+  String get ticketStatusUsed => '使用済み';
+
+  @override
+  String get ticketStatusExpired => '期限切れ';
+
+  @override
+  String get ticketStatusRefunded => '返金済み';
+
+  @override
+  String get orderStatusPending => '支払い待ち';
+
+  @override
+  String get orderStatusPaid => '支払い済み';
+
+  @override
+  String get orderStatusCancelled => 'キャンセル済み';
+
+  @override
+  String get orderStatusExpired => '支払い期限切れ';
+
+  @override
+  String get visitDayReasonPast => '過ぎた日付です';
+
+  @override
+  String get visitDayReasonAfterClosing => '本日の開館時間は終了しました';
+
+  @override
+  String visitDayReasonTooFar(int maxAdvanceDays) {
+    return '予約は最大$maxAdvanceDays日前までです';
+  }
+
+  @override
+  String get visitDayReasonClosedWeekday => 'この日は休館日です';
+
+  @override
+  String visitDayReasonClosedDateWithNote(String note) {
+    return '休館: $note';
+  }
+
+  @override
+  String get visitDayReasonClosedDate => 'この日は休館です';
+
+  @override
+  String get visitDayReasonNoOpeningHours => 'この施設ではまだチケットを販売していません';
+
+  @override
+  String get ticketSelectVisitDate => '来館日を選択';
+
+  @override
+  String get ticketContinueConfirm => '次へ';
+
+  @override
+  String get ticketConfirmTitle => 'チケット購入の確認';
+
+  @override
+  String get ticketConfirmChangeDate => '日程を変更';
+
+  @override
+  String get ticketFieldSite => '施設';
+
+  @override
+  String get ticketFieldPackage => 'パッケージ';
+
+  @override
+  String get ticketFieldPrice => '料金';
+
+  @override
+  String get ticketFieldVisitDate => '来館日';
+
+  @override
+  String get ticketFieldValidityWindow => '有効時間帯';
+
+  @override
+  String get ticketNoChangeNoRefundNotice =>
+      'チケットは選択した来館日のみ有効です。日程変更・返金はできません。';
+
+  @override
+  String ticketAlreadyExistsForDate(String area, String date) {
+    return '$date の $area のチケットはすでにお持ちです';
+  }
+
+  @override
+  String get ticketViewMyTickets => 'チケットを見る';
+
+  @override
+  String get ticketOrderExpiredMessage => '支払い期限が切れました';
+
+  @override
+  String get ticketNoAvailableDays => '現在、この施設で選択可能な来館日はありません。';
+
+  @override
+  String ticketValidUntilToday(String time) {
+    return '本日 $time まで有効';
+  }
+
+  @override
+  String get ticketActivateButton => '有効化する';
+
+  @override
+  String get ticketActivateDialogTitle => 'チケットの有効化';
+
+  @override
+  String ticketActivateDialogBody(String area, String closeTime) {
+    return '$area の見学を開始しますか？チケットは本日 $closeTime まで有効です。';
+  }
+
+  @override
+  String ticketClosingSoonWarning(String closeTime) {
+    return 'まもなく閉館時間です。チケットは $closeTime に終了します。';
+  }
+
+  @override
+  String get ticketActivateLater => 'あとで';
+
+  @override
+  String ticketActivatedSuccess(String area) {
+    return '$area のチケットを有効化しました。';
+  }
+
+  @override
+  String ticketActivationTooEarly(String date) {
+    return 'このチケットの有効日は $date です。本日は有効化できません。';
+  }
+
+  @override
+  String ticketActivationExpired(String date) {
+    return 'このチケットは $date に期限切れとなりました。';
+  }
+
+  @override
+  String ticketOutsideOpeningHours(
+    String area,
+    String openTime,
+    String closeTime,
+  ) {
+    return '$area の開館時間は $openTime から $closeTime までです。';
+  }
+
+  @override
+  String get ticketOutsideOpeningHoursGeneric => '現在、施設の開館時間外です。';
+
+  @override
+  String ticketWrongSite(String otherArea) {
+    return 'このチケットは $otherArea 用です。';
+  }
+
+  @override
+  String get ticketWrongSiteFallbackArea => '別の施設';
+
+  @override
+  String get ticketNotActivatable => 'このチケットは現在有効化できる状態ではありません。';
+
+  @override
+  String get ticketBeaconInvalid =>
+      '施設のビーコンを確認できませんでした。再試行するか、アプリ内の「有効化する」ボタンをご利用ください。';
+
+  @override
+  String calendarMonthYear(int month, int year) {
+    return '$year年$month月';
+  }
+
+  @override
+  String tourProgressCount(int visited, int total) {
+    return '見どころを $visited/$total 件見学しました';
+  }
+
+  @override
+  String get tourProgressCompleted => 'すべての見どころを見学しました';
+
+  @override
+  String get tourHighlightsSheetTitle => '見どころ';
+
+  @override
+  String tourHighlightsSheetSubtitle(int visited, int total) {
+    return '$visited/$total 件見学済み';
+  }
+
+  @override
+  String tourNearbySingle(String name) {
+    return '$name の近くにいます';
+  }
+
+  @override
+  String tourNearbyZone(String beacon, int count) {
+    return '$beacon エリアにいます · 展示品 $count 件';
+  }
+
+  @override
+  String tourNearbyZoneBanner(String beacon) {
+    return '$beacon エリアにいます';
+  }
+
+  @override
+  String get tourReplayAudio => 'もう一度聴く';
+
+  @override
+  String get tourViewChoices => '見る';
+
+  @override
+  String get settingsAutoplayAudio => '音声ガイドの自動再生';
 }

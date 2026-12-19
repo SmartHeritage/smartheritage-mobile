@@ -16,6 +16,7 @@ class ApiException implements Exception {
     this.statusCode,
     this.isNetwork = false,
     this.code,
+    this.details,
     this.detailCode,
     this.visitorTransferChallengeId,
   });
@@ -23,9 +24,13 @@ class ApiException implements Exception {
   final String message;
   final int? statusCode;
 
-  /// Mã lỗi máy đọc của backend (vd. `PAY2S_DISABLED`), nếu body có trường
-  /// `code` dạng chuỗi. Phần lớn route chỉ trả `message`.
+  /// Mã lỗi máy đọc của backend (vd. `PAY2S_DISABLED`, `TICKET_ALREADY_EXISTS`),
+  /// nếu body có trường `code` dạng chuỗi.
   final String? code;
+
+  /// Trường `details` dạng object (vd. hợp đồng VE-API v1 mục 2) hoặc phần tử
+  /// đầu của `details` dạng mảng.
+  final Map<String, dynamic>? details;
 
   /// Mã lỗi máy đọc trong `details[0].code` (vd. `SITE_PASS_REQUIRED`,
   /// `INDOOR_NO_ROUTE` của chỉ đường trong nhà), nếu body có. Tách khỏi
@@ -195,8 +200,22 @@ class ApiClient {
     final body = response.body;
     final status = response.statusCode;
 
+    String fallback() {
+      if (status == 429) {
+        final value = response.headers.entries
+            .where((entry) => entry.key.toLowerCase() == 'retry-after')
+            .firstOrNull
+            ?.value;
+        final seconds = int.tryParse(value?.trim() ?? '');
+        if (seconds != null && seconds > 0) {
+          return appStrings.error429Wait(seconds);
+        }
+      }
+      return _genericError(status);
+    }
+
     if (status == 204 || body.isEmpty) {
-      if (status >= 400) throw ApiException(_genericError(status), statusCode: status);
+      if (status >= 400) throw ApiException(fallback(), statusCode: status);
       return null;
     }
 
@@ -206,15 +225,19 @@ class ApiClient {
     } on FormatException {
       // Sai baseUrl hay đụng proxy thì server trả HTML — đừng ném lỗi parse
       // khó hiểu ra màn hình.
-      throw ApiException(_genericError(status), statusCode: status);
+      throw ApiException(fallback(), statusCode: status);
     }
 
     if (status >= 400) {
-      final message = parsed is Map && parsed['message'] is String
+      final message = status != 429 && parsed is Map && parsed['message'] is String
           ? parsed['message'] as String
-          : _genericError(status);
+          : fallback();
       final code = parsed is Map && parsed['code'] is String
           ? parsed['code'] as String
+          : null;
+      final rawDetails = parsed is Map ? parsed['details'] : null;
+      final detailsMap = rawDetails is Map
+          ? Map<String, dynamic>.from(rawDetails)
           : null;
       final detail = _firstDetail(parsed);
       final detailCode = detail?['code'];
@@ -223,6 +246,7 @@ class ApiClient {
         message,
         statusCode: status,
         code: code,
+        details: detailsMap ?? detail,
         detailCode: detailCode is String && detailCode.isNotEmpty ? detailCode : null,
         visitorTransferChallengeId: status == 409 &&
                 detailCode == 'VISITOR_SESSION_ACTIVE' &&
@@ -248,6 +272,7 @@ class ApiClient {
         401 => appStrings.error401,
         403 => appStrings.error403,
         404 => appStrings.error404,
+        429 => appStrings.error429,
         _ => appStrings.errorServer(status),
       };
 

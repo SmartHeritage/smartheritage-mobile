@@ -21,6 +21,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _passwordController = TextEditingController();
   bool _obscure = true;
   bool _agreed = false;
+  bool _submitted = false;
   bool _busy = false;
 
   @override
@@ -33,6 +34,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   Future<void> _register() async {
+    if (!_submitted) setState(() => _submitted = true);
     if (!(_formKey.currentState?.validate() ?? false)) return;
     if (!_agreed) {
       ScaffoldMessenger.of(context)
@@ -87,6 +89,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 24),
           child: Form(
             key: _formKey,
+            autovalidateMode: _submitted
+                ? AutovalidateMode.onUserInteraction
+                : AutovalidateMode.disabled,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -99,7 +104,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 TextFormField(
                   controller: _nameController,
                   decoration: InputDecoration(
-                    hintText: context.l10n.fieldFullName,
+                    hintText: '${context.l10n.fieldFullName} *',
                     prefixIcon: Icon(Icons.person_outline),
                   ),
                   validator: (v) =>
@@ -111,7 +116,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   keyboardType: TextInputType.emailAddress,
                   autocorrect: false,
                   decoration: InputDecoration(
-                    hintText: context.l10n.fieldEmail,
+                    hintText: '${context.l10n.fieldEmail} *',
                     prefixIcon: Icon(Icons.mail_outline),
                   ),
                   validator: (v) => (v == null || !v.contains('@'))
@@ -123,7 +128,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   controller: _phoneController,
                   keyboardType: TextInputType.phone,
                   decoration: InputDecoration(
-                    hintText: context.l10n.fieldPhone,
+                    hintText: '${context.l10n.fieldPhone} *',
                     prefixIcon: Icon(Icons.phone_outlined),
                   ),
                   validator: (v) => (v == null || v.trim().length < 9)
@@ -135,7 +140,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   controller: _passwordController,
                   obscureText: _obscure,
                   decoration: InputDecoration(
-                    hintText: context.l10n.fieldPassword,
+                    hintText: '${context.l10n.fieldPassword} *',
                     prefixIcon: const Icon(Icons.lock_outline),
                     suffixIcon: IconButton(
                       icon: Icon(

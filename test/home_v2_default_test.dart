@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:smartheritage/config.dart';
 import 'package:smartheritage/data/artifact_repository.dart';
 import 'package:smartheritage/data/mock_data.dart';
+import 'package:smartheritage/data/news_repository.dart';
 import 'package:smartheritage/data/ticket_repository.dart';
 import 'package:smartheritage/screens/auth/login_screen.dart';
 import 'package:smartheritage/screens/home/home_screen.dart';
@@ -75,6 +76,38 @@ void main() {
       await tester.pumpWidget(MaterialApp(theme: AppTheme.light, home: shell));
       await tester.pump(const Duration(milliseconds: 300));
     }
+
+    testWidgets('TC_SYNC_05: resume refreshes both catalog and news', (tester) async {
+      final originalNews = NewsRepository.instance;
+      addTearDown(() => NewsRepository.instance = originalNews);
+      final paths = <String>[];
+      final api = ApiClient(
+        baseUrl: 'http://test.local/api/v1',
+        httpClient: MockClient((req) async {
+          paths.add(req.url.path);
+          if (req.url.path.endsWith('/blogs')) return _json({'items': [], 'total': 0});
+          return _json([]);
+        }),
+      );
+      ArtifactRepository.instance = ArtifactRepository(api: api)..setArtifactsForTest([]);
+      NewsRepository.instance = NewsRepository(api: api);
+      await pumpShell(tester, const MainShell());
+      await tester.pump(const Duration(milliseconds: 500));
+      paths.clear();
+      for (final state in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(paths, contains('/api/v1/artifacts'));
+      expect(paths, contains('/api/v1/blogs'));
+    });
 
     testWidgets('MainShell() dựng trang chủ V2, tab Thông báo, không sidebar', (
       tester,

@@ -995,6 +995,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get error403 => 'You don\'t have permission to do this.';
 
   @override
+  String error429Wait(int seconds) {
+    return 'Too many requests. Try again in $seconds seconds.';
+  }
+
+  @override
+  String get error429 => 'Too many requests. Please try again later.';
+
+  @override
   String get error404 => 'Not found.';
 
   @override
@@ -1307,6 +1315,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ticketPaidSuccess => 'Payment successful — Pro is now active';
+
+  @override
+  String get ticketCancelLink => 'Cancel payment order';
+
+  @override
+  String get ticketCancelLinkWarning =>
+      'Only cancel if you have not paid. Once Pay2S confirms cancellation, this payment link will stop working.';
+
+  @override
+  String get ticketOfferUnavailable => 'Ticket prices unavailable for';
 
   @override
   String get ticketOrderCancelled =>
@@ -1740,4 +1758,240 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get chatLoginMessage =>
       'The guide answers questions about the exhibits, areas and places you visit.';
+
+  @override
+  String get myTicketsTitle => 'My tickets';
+
+  @override
+  String get myTicketsBuyNew => 'Buy ticket';
+
+  @override
+  String get myTicketsChooseSiteTitle => 'Choose a place to buy tickets';
+
+  @override
+  String get myTicketsUpcomingSection => 'Upcoming / Active';
+
+  @override
+  String get myTicketsHistorySection => 'History';
+
+  @override
+  String get myTicketsEmpty => 'You don\'t have any tickets yet.';
+
+  @override
+  String get myTicketsEmptyUpcoming => 'No upcoming or active tickets.';
+
+  @override
+  String get myTicketsEmptyHistory => 'No past tickets.';
+
+  @override
+  String get ticketStatusNotActivated => 'Not activated';
+
+  @override
+  String get ticketStatusActivated => 'Activated';
+
+  @override
+  String get ticketStatusUsed => 'Used';
+
+  @override
+  String get ticketStatusExpired => 'Expired';
+
+  @override
+  String get ticketStatusRefunded => 'Refunded';
+
+  @override
+  String get orderStatusPending => 'Pending payment';
+
+  @override
+  String get orderStatusPaid => 'Paid';
+
+  @override
+  String get orderStatusCancelled => 'Cancelled';
+
+  @override
+  String get orderStatusExpired => 'Payment expired';
+
+  @override
+  String get visitDayReasonPast => 'Date has passed';
+
+  @override
+  String get visitDayReasonAfterClosing => 'Today\'s opening hours have ended';
+
+  @override
+  String visitDayReasonTooFar(int maxAdvanceDays) {
+    return 'You can book at most $maxAdvanceDays days in advance';
+  }
+
+  @override
+  String get visitDayReasonClosedWeekday => 'This place is closed on this day';
+
+  @override
+  String visitDayReasonClosedDateWithNote(String note) {
+    return 'Place closed: $note';
+  }
+
+  @override
+  String get visitDayReasonClosedDate => 'This place is closed on this date';
+
+  @override
+  String get visitDayReasonNoOpeningHours =>
+      'Ticket sales are not open for this place yet';
+
+  @override
+  String get ticketSelectVisitDate => 'Choose visit date';
+
+  @override
+  String get ticketContinueConfirm => 'Continue';
+
+  @override
+  String get ticketConfirmTitle => 'Confirm ticket purchase';
+
+  @override
+  String get ticketConfirmChangeDate => 'Change date';
+
+  @override
+  String get ticketFieldSite => 'Place';
+
+  @override
+  String get ticketFieldPackage => 'Package';
+
+  @override
+  String get ticketFieldPrice => 'Price';
+
+  @override
+  String get ticketFieldVisitDate => 'Visit date';
+
+  @override
+  String get ticketFieldValidityWindow => 'Valid hours';
+
+  @override
+  String get ticketNoChangeNoRefundNotice =>
+      'Tickets are valid only on the selected date, non-exchangeable and non-refundable.';
+
+  @override
+  String ticketAlreadyExistsForDate(String area, String date) {
+    return 'You already have a ticket for $area on $date';
+  }
+
+  @override
+  String get ticketViewMyTickets => 'View tickets';
+
+  @override
+  String get ticketOrderExpiredMessage => 'The payment order has expired';
+
+  @override
+  String get ticketNoAvailableDays =>
+      'There are no available visit dates for this place right now.';
+
+  @override
+  String ticketValidUntilToday(String time) {
+    return 'Valid until $time today';
+  }
+
+  @override
+  String get ticketActivateButton => 'Activate';
+
+  @override
+  String get ticketActivateDialogTitle => 'Activate ticket';
+
+  @override
+  String ticketActivateDialogBody(String area, String closeTime) {
+    return 'Start your visit to $area? Your ticket is valid until $closeTime today.';
+  }
+
+  @override
+  String ticketClosingSoonWarning(String closeTime) {
+    return 'This place is closing soon — your ticket ends at $closeTime.';
+  }
+
+  @override
+  String get ticketActivateLater => 'Later';
+
+  @override
+  String ticketActivatedSuccess(String area) {
+    return 'Ticket activated for $area.';
+  }
+
+  @override
+  String ticketActivationTooEarly(String date) {
+    return 'Your ticket is valid on $date. It cannot be activated today.';
+  }
+
+  @override
+  String ticketActivationExpired(String date) {
+    return 'Your ticket expired on $date.';
+  }
+
+  @override
+  String ticketOutsideOpeningHours(
+    String area,
+    String openTime,
+    String closeTime,
+  ) {
+    return '$area is open from $openTime to $closeTime.';
+  }
+
+  @override
+  String get ticketOutsideOpeningHoursGeneric =>
+      'Currently outside the place\'s opening hours.';
+
+  @override
+  String ticketWrongSite(String otherArea) {
+    return 'This ticket is for $otherArea.';
+  }
+
+  @override
+  String get ticketWrongSiteFallbackArea => 'another place';
+
+  @override
+  String get ticketNotActivatable =>
+      'This ticket cannot be activated in its current state.';
+
+  @override
+  String get ticketBeaconInvalid =>
+      'Could not verify the beacon for this place. Please try again or use the Activate button in the app.';
+
+  @override
+  String calendarMonthYear(int month, int year) {
+    return '$month/$year';
+  }
+
+  @override
+  String tourProgressCount(int visited, int total) {
+    return 'You\'ve visited $visited/$total highlights';
+  }
+
+  @override
+  String get tourProgressCompleted => 'You\'ve visited all highlights';
+
+  @override
+  String get tourHighlightsSheetTitle => 'Highlights';
+
+  @override
+  String tourHighlightsSheetSubtitle(int visited, int total) {
+    return '$visited/$total visited';
+  }
+
+  @override
+  String tourNearbySingle(String name) {
+    return 'You are near $name';
+  }
+
+  @override
+  String tourNearbyZone(String beacon, int count) {
+    return 'You are in $beacon area · $count exhibits';
+  }
+
+  @override
+  String tourNearbyZoneBanner(String beacon) {
+    return 'You are in $beacon area';
+  }
+
+  @override
+  String get tourReplayAudio => 'Listen again';
+
+  @override
+  String get tourViewChoices => 'View';
+
+  @override
+  String get settingsAutoplayAudio => 'Auto-play audio guide';
 }

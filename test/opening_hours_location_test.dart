@@ -56,18 +56,49 @@ void main() {
       expect(find.byKey(const ValueKey('opening-hours-note')), findsNothing);
     });
 
-    test('gói mua ngoài giờ chưa dùng được trước giờ mở cửa', () {
-      final now = DateTime(2026, 12, 5, 19);
-      final pass = SitePass(
-        id: 'p',
+    test('vé chỉ mở khóa hiện vật khi đã ACTIVATED và còn trong giờ đóng cửa', () {
+      final validFrom = DateTime.parse('2026-12-06T08:00:00+07:00');
+      final validUntil = DateTime.parse('2026-12-06T17:00:00+07:00');
+      final unactivated = SitePass(
+        id: 'p1',
+        paymentOrderId: 'ord-1',
         tourismAreaId: 'a',
-        status: 'ACTIVE',
-        activatedAt: DateTime(2026, 12, 6, 8),
-        expiresAt: DateTime(2026, 12, 6, 17),
+        tourismAreaName: 'Bảo tàng A',
+        packageName: 'Vé tham quan',
+        amountVnd: 50000,
+        channel: PaymentChannel.visitorSelfService,
+        visitDate: '2026-12-06',
+        validFrom: validFrom,
+        validUntil: validUntil,
+        status: TicketStatus.notActivated,
       );
-      expect(pass.isActiveAt(now), isFalse);
-      expect(pass.isActiveAt(DateTime(2026, 12, 6, 9)), isTrue);
-      expect(pass.isActiveAt(DateTime(2026, 12, 6, 17)), isFalse);
+      expect(
+        unactivated.isActiveAt(DateTime.parse('2026-12-06T09:00:00+07:00')),
+        isFalse,
+      );
+
+      final activated = SitePass(
+        id: 'p2',
+        paymentOrderId: 'ord-2',
+        tourismAreaId: 'a',
+        tourismAreaName: 'Bảo tàng A',
+        packageName: 'Vé tham quan',
+        amountVnd: 50000,
+        channel: PaymentChannel.visitorSelfService,
+        visitDate: '2026-12-06',
+        validFrom: validFrom,
+        validUntil: validUntil,
+        status: TicketStatus.activated,
+        activatedAt: DateTime.parse('2026-12-06T08:30:00+07:00'),
+      );
+      expect(
+        activated.isActiveAt(DateTime.parse('2026-12-06T09:00:00+07:00')),
+        isTrue,
+      );
+      expect(
+        activated.isActiveAt(DateTime.parse('2026-12-06T17:00:00+07:00')),
+        isFalse,
+      );
     });
   });
 

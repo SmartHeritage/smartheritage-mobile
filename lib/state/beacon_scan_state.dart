@@ -6,8 +6,11 @@ import '../config.dart';
 import '../data/artifact_repository.dart';
 import '../data/beacon_repository.dart';
 import '../data/mock_data.dart';
+import '../data/ticket_repository.dart';
 import '../services/api_client.dart';
 import '../services/ibeacon_scanner.dart';
+import 'auth_state.dart';
+import 'tour_progress_state.dart';
 
 /// Trạng thái quét iBeacon dùng chung toàn app.
 ///
@@ -48,6 +51,14 @@ class BeaconScanController extends ChangeNotifier {
   /// riêng [awayThreshold] không đủ để im.
   static const Duration repeatCooldown = Duration(minutes: 5);
 
+  /// Khách chọn "Để sau" ở hộp thoại kích hoạt vé qua beacon cổng thì không hỏi
+  /// lại trong 10 phút (mục 4.1 task FE-VE-01).
+  static const Duration activationSnoozeDuration = Duration(minutes: 10);
+
+  /// Kích hoạt qua beacon cổng lỗi (mất mạng, BEACON_INVALID…): chờ chừng này mới
+  /// hỏi lại, để hộp thoại không bật lại ở mỗi nhịp quét ~1 giây.
+  static const Duration activationRetryDelay = Duration(minutes: 1);
+
   /// Beacon phục vụ từ hai hiện vật trở lên thì khách tự chọn — app KHÔNG tự
   /// chọn hiện vật nào (mặc định từ 2026-12-02, theo [AppConfig.homeV2]). Chỉ
   /// bản V1 cũ (`--dart-define=HOME_V2=false`) còn tự chọn hiện vật có thuyết
@@ -72,6 +83,15 @@ class BeaconScanController extends ChangeNotifier {
   bool _ticketRequired = false;
   String? _ticketArtifactId;
   List<Artifact> _detectedChoices = const [];
+
+  /// Danh sách vé `NOT_ACTIVATED` của hôm nay kèm `entrance-beacons` của từng
+  /// địa điểm để tự động mời kích hoạt khi khách đi qua cổng (FE-VE-01 mục 4.1).
+  List<_EntranceActivationTarget> _entranceTargets = const [];
+  bool _entranceWatchLoaded = false;
+  Future<void>? _entranceWatchLoading;
+  PendingTicketActivation? _pendingActivation;
+  String? _activationPromptingPassId;
+  final Map<String, DateTime> _activationSnoozedUntil = {};
 
   /// Nguồn của lượt quét gần nhất (`beacon`/`manual`) — lượt ghi lại khi khách
   /// chọn hiện vật phải cùng nguồn với lượt ghé.
@@ -112,6 +132,7 @@ class BeaconScanController extends ChangeNotifier {
   /// Beacon gần nhất bắt được tín hiệu (đã resolve qua backend) và lúc bắt.
   BeaconCandidate? _zone;
   DateTime? _zoneSeenAt;
+  Timer? _zoneExpiryTimer;
 
   /// Kết quả resolve beacon của phiên quét hiện tại — hỏi backend một lần mỗi
   /// lần bật quét, không phải mỗi nhịp ranging.
@@ -165,9 +186,65 @@ class BeaconScanController extends ChangeNotifier {
     _ticketArtifactId = null;
   }
 
-  /// Vừa mua vé xong: quên các beacon bị khoá để nhịp quét sau hỏi backend
-  /// lại — giờ chúng resolve ra hiện vật như thường.
+  /// Yêu cầu kích hoạt vé vừa bắt được từ beacon cổng, chờ màn hình mở hộp thoại.
+  PendingTicketActivation? get pendingActivation => _pendingActivation;
+
+  void consumePendingActivation() {
+    _pendingActivation = null;
+  }
+
+  /// Khách bấm "Để sau" trên hộp thoại kích hoạt vé: tạm hoãn hỏi lại 10 phút.
+  void snoozeActivation(String passId, [Duration? duration]) {
+    _activationPromptingPassId = null;
+    if (_pendingActivation?.pass.id == passId) _pendingActivation = null;
+    _activationSnoozedUntil[passId] = _clock().add(
+      duration ?? activationSnoozeDuration,
+    );
+  }
+
+  /// Giải phóng cờ đang mở hộp thoại khi không kích hoạt được (khách chọn Để sau
+  /// hoặc API lỗi). Luôn chờ ít nhất [activationRetryDelay] mới hỏi lại; không
+  /// rút ngắn khoảng hoãn 10 phút của "Để sau".
+  void releaseActivationPrompt(String passId) {
+    if (_activationPromptingPassId == passId) {
+      _activationPromptingPassId = null;
+    }
+    final retryAt = _clock().add(activationRetryDelay);
+    final current = _activationSnoozedUntil[passId];
+    if (current == null || current.isBefore(retryAt)) {
+      _activationSnoozedUntil[passId] = retryAt;
+    }
+  }
+
+  /// Vé [passId] vừa kích hoạt thành công (qua beacon hoặc nút trên app):
+  /// bỏ theo dõi cổng cho vé này và mở khóa các beacon hiện vật ngay lập tức.
+  void onPassActivated(String passId) {
+    _entranceTargets = _entranceTargets
+        .where((t) => t.pass.id != passId)
+        .toList();
+    _activationSnoozedUntil.remove(passId);
+    if (_activationPromptingPassId == passId) {
+      _activationPromptingPassId = null;
+    }
+    if (_pendingActivation?.pass.id == passId) {
+      _pendingActivation = null;
+    }
+    forgetTicketBeacons();
+  }
+
+  /// Làm mới danh sách vé `NOT_ACTIVATED` hôm nay và `entrance-beacons` (ví dụ
+  /// ngay sau khi khách vừa mua vé mới cho hôm nay).
+  Future<void> refreshEntranceWatch() {
+    _entranceWatchLoaded = false;
+    _entranceWatchLoading = null;
+    return _ensureEntranceWatchLoaded();
+  }
+
+  /// Vừa mua hoặc kích hoạt vé xong: quên các beacon bị khoá / chưa resolve để
+  /// nhịp quét sau hỏi backend lại — giờ chúng resolve ra hiện vật ngay mà
+  /// không cần khởi động lại app.
   void forgetTicketBeacons() {
+    _resolved.removeWhere((_, candidate) => !candidate.resolved);
     for (final id in _needsTicket) {
       _resolved.remove(id);
     }
@@ -206,6 +283,10 @@ class BeaconScanController extends ChangeNotifier {
     }
 
     notifyListeners();
+    // Tải vé hôm nay + beacon cổng song song, KHÔNG chờ: mạng chậm hay mất
+    // mạng không được chặn quét hiện vật. Tải xong thì nhịp quét sau mới mời
+    // kích hoạt (_tryTriggerEntranceActivation đọc _entranceTargets).
+    unawaited(_ensureEntranceWatchLoaded().catchError((Object _) {}));
     final source = _sourceOverride ?? IBeaconScanner();
     final error = await source.start(_onHeard);
     if (error != null) {
@@ -231,6 +312,9 @@ class BeaconScanController extends ChangeNotifier {
   Future<void> _onHeard(List<HeardBeacon> heard) async {
     if (!_isScanning) return;
     _publishSightings(heard);
+    if (_zone != null && currentZone == null) {
+      _clearExpiredZone();
+    }
     final near = heard
         .where((h) =>
             h.distanceMeters >= 0 &&
@@ -238,6 +322,8 @@ class BeaconScanController extends ChangeNotifier {
         .toList()
       ..sort((a, b) => a.distanceMeters.compareTo(b.distanceMeters));
     if (near.isEmpty) return;
+
+    if (_tryTriggerEntranceActivation(near)) return;
 
     await _resolveUnknown(near.map((h) => h.identity));
     if (!_isScanning) return;
@@ -322,6 +408,114 @@ class BeaconScanController extends ChangeNotifier {
     } finally {
       _resolving.removeAll(unknown);
     }
+  }
+
+  Future<void> _ensureEntranceWatchLoaded() async {
+    if (_entranceWatchLoaded) return;
+    if (!AuthController.instance.isLoggedIn) {
+      _entranceTargets = const [];
+      _entranceWatchLoaded = true;
+      return;
+    }
+    await (_entranceWatchLoading ??= _loadEntranceWatch());
+  }
+
+  Future<void> _loadEntranceWatch() async {
+    final epoch = _epoch;
+    try {
+      final repo = TicketRepository.instance;
+      final now = _clock();
+      final passes = await repo.passes();
+      final todayUnactivated = passes
+          .where((p) => p.isUnactivatedForToday(now))
+          .toList();
+      if (todayUnactivated.isEmpty) {
+        if (_epoch == epoch) {
+          _entranceTargets = const [];
+          _entranceWatchLoaded = true;
+        }
+        return;
+      }
+      final targets = <_EntranceActivationTarget>[];
+      final areaIds = {for (final p in todayUnactivated) p.tourismAreaId};
+      final beaconsByArea = <String, EntranceBeaconsResult>{};
+      final warningByArea = <String, int>{};
+
+      await Future.wait([
+        for (final areaId in areaIds)
+          () async {
+            try {
+              beaconsByArea[areaId] = await repo.getEntranceBeacons(areaId);
+            } on Exception {
+              // Không tải được beacon cổng thì không chặn luồng quét hiện vật.
+            }
+            try {
+              final dates = await repo.getVisitDates(areaId);
+              warningByArea[areaId] = dates.closingWarningMinutes;
+            } on Exception {
+              warningByArea[areaId] = 30;
+            }
+          }(),
+      ]);
+
+      for (final pass in todayUnactivated) {
+        final entrance = beaconsByArea[pass.tourismAreaId];
+        if (entrance != null && entrance.beacons.isNotEmpty) {
+          targets.add(
+            _EntranceActivationTarget(
+              pass: pass,
+              entrance: entrance,
+              closingWarningMinutes: warningByArea[pass.tourismAreaId] ?? 30,
+            ),
+          );
+        }
+      }
+      if (_epoch == epoch) {
+        _entranceTargets = targets;
+        _entranceWatchLoaded = true;
+      }
+    } on Exception {
+      if (_epoch == epoch) {
+        _entranceTargets = const [];
+        _entranceWatchLoaded = true;
+      }
+    } finally {
+      if (_epoch == epoch) _entranceWatchLoading = null;
+    }
+  }
+
+  /// Nếu một trong các beacon đang nghe gần là beacon cổng của địa điểm mà khách
+  /// có vé `NOT_ACTIVATED` hôm nay (và đang trong giờ mở cửa), bật hộp thoại
+  /// kích hoạt vé thay vì báo thiếu vé.
+  bool _tryTriggerEntranceActivation(List<HeardBeacon> near) {
+    if (_entranceTargets.isEmpty) return false;
+    final now = _clock();
+    for (final h in near) {
+      for (final target in _entranceTargets) {
+        final pass = target.pass;
+        if (!pass.isUnactivatedForToday(now)) continue;
+        if (!pass.isWithinOpeningHoursAt(now)) continue;
+        if (!target.entrance.matches(h.identity)) continue;
+
+        final snoozedUntil = _activationSnoozedUntil[pass.id];
+        if (snoozedUntil != null && now.isBefore(snoozedUntil)) {
+          // Đang trong 10 phút "Để sau": không hỏi lại và không báo thiếu vé.
+          return true;
+        }
+        if (_activationPromptingPassId != null || _pendingActivation != null) {
+          return true;
+        }
+        _activationPromptingPassId = pass.id;
+        _pendingActivation = PendingTicketActivation(
+          pass: pass,
+          beacon: h.identity,
+          closingWarningMinutes: target.closingWarningMinutes,
+        );
+        notifyListeners();
+        return true;
+      }
+    }
+    return false;
   }
 
   void _announceTicketRequired(BeaconIdentity id, {String? artifactId}) {
@@ -423,12 +617,26 @@ class BeaconScanController extends ChangeNotifier {
       final zoneChanged = currentZone?.beaconId != beacon.beaconId;
       _zone = beacon;
       _zoneSeenAt = now;
+      _scheduleZoneExpiry();
       if (zoneChanged) notifyListeners();
     }
     if (!announce) {
       if (beacon != null) {
-        unawaited(_reportScan(artifact, beacon.identity, source, now,
-            withArtifact: !ask));
+        unawaited(
+          _reportScan(
+            artifact,
+            beacon.identity,
+            source,
+            now,
+            withArtifact: !ask,
+          ).then((sent) {
+            if (sent && !ask) {
+              TourProgressController.instance.onScanSucceeded(
+                artifactId: artifact.id,
+              );
+            }
+          }),
+        );
       }
       return;
     }
@@ -446,6 +654,11 @@ class BeaconScanController extends ChangeNotifier {
         .then((allowed) {
       if (allowed && _isScanning && _epoch == epoch) {
         _setDetected(artifact, detectedChoices);
+        if (!ask) {
+          TourProgressController.instance.onScanSucceeded(
+            artifactId: artifact.id,
+          );
+        }
       }
     });
   }
@@ -512,7 +725,37 @@ class BeaconScanController extends ChangeNotifier {
     if (!zone.artifactIds.contains(artifact.id)) return;
     BeaconRepository.instance
         .recordScan(zone.identity, artifactId: artifact.id, source: _lastSource)
+        .then((_) {
+          TourProgressController.instance.onScanSucceeded(
+            artifactId: artifact.id,
+          );
+        })
         .catchError((Object _) {});
+  }
+
+  void _scheduleZoneExpiry() {
+    _zoneExpiryTimer?.cancel();
+    _zoneExpiryTimer = Timer(awayThreshold, _onZoneExpiryTick);
+  }
+
+  void _onZoneExpiryTick() {
+    _zoneExpiryTimer = null;
+    if (!_isScanning || _zone == null || _zoneSeenAt == null) return;
+    final elapsed = _clock().difference(_zoneSeenAt!);
+    if (elapsed >= awayThreshold) {
+      _clearExpiredZone();
+    } else {
+      _zoneExpiryTimer = Timer(awayThreshold - elapsed, _onZoneExpiryTick);
+    }
+  }
+
+  void _clearExpiredZone() {
+    _zoneExpiryTimer?.cancel();
+    _zoneExpiryTimer = null;
+    if (_zone == null) return;
+    _zone = null;
+    _zoneSeenAt = null;
+    notifyListeners();
   }
 
   /// Hiện vật mà beacon mock "phát hiện".
@@ -544,6 +787,12 @@ class BeaconScanController extends ChangeNotifier {
     _ticketAnnounced.clear();
     _ticketRequired = false;
     _ticketArtifactId = null;
+    _entranceTargets = const [];
+    _entranceWatchLoaded = false;
+    _entranceWatchLoading = null;
+    _pendingActivation = null;
+    _activationPromptingPassId = null;
+    _activationSnoozedUntil.clear();
     _isScanning = false;
     _detected = null;
     _detectedChoices = const [];
@@ -551,6 +800,8 @@ class BeaconScanController extends ChangeNotifier {
     _announcedAt.clear();
     _scannedAt.clear();
     _session = null;
+    _zoneExpiryTimer?.cancel();
+    _zoneExpiryTimer = null;
     _zone = null;
     _zoneSeenAt = null;
     notifyListeners();
@@ -617,4 +868,29 @@ class _Sighting {
 
   /// Mọi hiện vật [beacon] phục vụ, gồm cả [artifact].
   final List<Artifact> choices;
+}
+
+/// Thông tin yêu cầu kích hoạt vé khi bắt được beacon cổng (FE-VE-01 mục 4.1).
+class PendingTicketActivation {
+  const PendingTicketActivation({
+    required this.pass,
+    required this.beacon,
+    this.closingWarningMinutes = 30,
+  });
+
+  final SitePass pass;
+  final BeaconIdentity beacon;
+  final int closingWarningMinutes;
+}
+
+class _EntranceActivationTarget {
+  const _EntranceActivationTarget({
+    required this.pass,
+    required this.entrance,
+    required this.closingWarningMinutes,
+  });
+
+  final SitePass pass;
+  final EntranceBeaconsResult entrance;
+  final int closingWarningMinutes;
 }

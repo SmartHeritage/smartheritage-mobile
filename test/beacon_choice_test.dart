@@ -10,6 +10,7 @@ import 'package:smartheritage/config.dart';
 import 'package:smartheritage/data/artifact_repository.dart';
 import 'package:smartheritage/data/beacon_repository.dart';
 import 'package:smartheritage/data/mock_data.dart';
+import 'package:smartheritage/data/ticket_repository.dart';
 import 'package:smartheritage/screens/home/home_screen_v2.dart';
 import 'package:smartheritage/services/api_client.dart';
 import 'package:smartheritage/services/ibeacon_scanner.dart';
@@ -56,6 +57,7 @@ class _FakeSource implements BeaconSource {
 void main() {
   final scan = BeaconScanController.instance;
   final originalRepository = ArtifactRepository.instance;
+  final originalTickets = TicketRepository.instance;
   const selectedId = '00000000-0000-4000-8000-000000000002';
   const introUrl = 'https://cdn.example/an-vang-gioi-thieu.mp3';
   late _FakeSource source;
@@ -101,6 +103,13 @@ void main() {
       }),
     ]);
     // 101 phục vụ hai hiện vật, 103 một hiện vật.
+    // Khách chưa có vé hôm nay: không theo dõi beacon cổng (FE-VE-01 4.1).
+    TicketRepository.instance = TicketRepository(
+      api: ApiClient(
+        baseUrl: 'http://test.local/api/v1',
+        httpClient: MockClient((_) async => _json(<Object>[])),
+      ),
+    );
     BeaconRepository.instance = BeaconRepository(
       api: ApiClient(
         baseUrl: 'http://test.local/api/v1',
@@ -139,6 +148,7 @@ void main() {
     audio.close();
     AuthController.instance.resetForTest();
     ArtifactRepository.instance = originalRepository;
+    TicketRepository.instance = originalTickets;
   });
 
   test(

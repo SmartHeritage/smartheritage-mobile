@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../l10n/l10n.dart';
 import '../services/api_client.dart';
+import '../state/tour_progress_state.dart';
 
 /// Kết quả `POST /scans/qr` thành công (201 lần quét đầu trong ngày, 200 lần
 /// lặp lại): backend đã cho phép trải nghiệm hiện vật này.
@@ -54,10 +57,15 @@ class QrScanRepository {
     if (artifact['id'] is! String) {
       throw ApiException(appStrings.invalidServerData);
     }
-    return QrScanResult(
-      artifactId: (data['artifactId'] as String?) ?? artifact['id'] as String,
+    final resolvedId =
+        (data['artifactId'] as String?) ?? artifact['id'] as String;
+    final result = QrScanResult(
+      artifactId: resolvedId,
       artifact: artifact,
       created: data['created'] == true,
     );
+    unawaited(TourProgressController.instance.markSeenToday(resolvedId));
+    TourProgressController.instance.onScanSucceeded(artifactId: resolvedId);
+    return result;
   }
 }

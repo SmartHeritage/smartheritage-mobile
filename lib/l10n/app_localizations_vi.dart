@@ -992,6 +992,14 @@ class AppLocalizationsVi extends AppLocalizations {
   String get error403 => 'Bạn không có quyền thực hiện thao tác này.';
 
   @override
+  String error429Wait(int seconds) {
+    return 'Quá nhiều yêu cầu. Vui lòng thử lại sau $seconds giây.';
+  }
+
+  @override
+  String get error429 => 'Quá nhiều yêu cầu. Vui lòng thử lại sau.';
+
+  @override
   String get error404 => 'Không tìm thấy dữ liệu.';
 
   @override
@@ -1304,6 +1312,16 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get ticketPaidSuccess =>
       'Thanh toán thành công — đã mở khoá gói đầy đủ';
+
+  @override
+  String get ticketCancelLink => 'Huỷ đơn thanh toán';
+
+  @override
+  String get ticketCancelLinkWarning =>
+      'Chỉ huỷ nếu bạn chưa chuyển tiền. Sau khi Pay2S xác nhận, liên kết thanh toán này sẽ hết hiệu lực.';
+
+  @override
+  String get ticketOfferUnavailable => 'Chưa tải được giá vé tại';
 
   @override
   String get ticketOrderCancelled =>
@@ -1734,4 +1752,238 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get chatLoginMessage =>
       'Trợ lý trả lời câu hỏi về hiện vật, khu vực và địa điểm bạn tham quan.';
+
+  @override
+  String get myTicketsTitle => 'Vé của tôi';
+
+  @override
+  String get myTicketsBuyNew => 'Mua vé';
+
+  @override
+  String get myTicketsChooseSiteTitle => 'Chọn địa điểm mua vé';
+
+  @override
+  String get myTicketsUpcomingSection => 'Sắp tới / đang dùng';
+
+  @override
+  String get myTicketsHistorySection => 'Lịch sử';
+
+  @override
+  String get myTicketsEmpty => 'Bạn chưa có vé tham quan nào.';
+
+  @override
+  String get myTicketsEmptyUpcoming => 'Chưa có vé sắp tới hoặc đang sử dụng.';
+
+  @override
+  String get myTicketsEmptyHistory => 'Chưa có vé trong lịch sử.';
+
+  @override
+  String get ticketStatusNotActivated => 'Chưa kích hoạt';
+
+  @override
+  String get ticketStatusActivated => 'Đã kích hoạt';
+
+  @override
+  String get ticketStatusUsed => 'Đã sử dụng';
+
+  @override
+  String get ticketStatusExpired => 'Hết hạn';
+
+  @override
+  String get ticketStatusRefunded => 'Đã hoàn tiền';
+
+  @override
+  String get orderStatusPending => 'Chờ thanh toán';
+
+  @override
+  String get orderStatusPaid => 'Đã thanh toán';
+
+  @override
+  String get orderStatusCancelled => 'Đã hủy';
+
+  @override
+  String get orderStatusExpired => 'Hết hạn thanh toán';
+
+  @override
+  String get visitDayReasonPast => 'Ngày đã qua';
+
+  @override
+  String get visitDayReasonAfterClosing => 'Hôm nay đã hết giờ mở cửa';
+
+  @override
+  String visitDayReasonTooFar(int maxAdvanceDays) {
+    return 'Chỉ đặt trước tối đa $maxAdvanceDays ngày';
+  }
+
+  @override
+  String get visitDayReasonClosedWeekday => 'Địa điểm không mở cửa ngày này';
+
+  @override
+  String visitDayReasonClosedDateWithNote(String note) {
+    return 'Địa điểm đóng cửa: $note';
+  }
+
+  @override
+  String get visitDayReasonClosedDate => 'Địa điểm đóng cửa ngày này';
+
+  @override
+  String get visitDayReasonNoOpeningHours => 'Địa điểm chưa mở bán vé';
+
+  @override
+  String get ticketSelectVisitDate => 'Chọn ngày đi';
+
+  @override
+  String get ticketContinueConfirm => 'Tiếp tục';
+
+  @override
+  String get ticketConfirmTitle => 'Xác nhận mua vé';
+
+  @override
+  String get ticketConfirmChangeDate => 'Đổi ngày đi';
+
+  @override
+  String get ticketFieldSite => 'Địa điểm';
+
+  @override
+  String get ticketFieldPackage => 'Gói vé';
+
+  @override
+  String get ticketFieldPrice => 'Giá vé';
+
+  @override
+  String get ticketFieldVisitDate => 'Ngày đi';
+
+  @override
+  String get ticketFieldValidityWindow => 'Khung hiệu lực';
+
+  @override
+  String get ticketNoChangeNoRefundNotice =>
+      'Vé chỉ có hiệu lực đúng ngày đã chọn, không đổi ngày, không hoàn tiền.';
+
+  @override
+  String ticketAlreadyExistsForDate(String area, String date) {
+    return 'Bạn đã có vé cho $area ngày $date';
+  }
+
+  @override
+  String get ticketViewMyTickets => 'Xem vé';
+
+  @override
+  String get ticketOrderExpiredMessage => 'Đơn đã hết hạn thanh toán';
+
+  @override
+  String get ticketNoAvailableDays =>
+      'Hiện không có ngày mở bán hợp lệ cho địa điểm này.';
+
+  @override
+  String ticketValidUntilToday(String time) {
+    return 'Hiệu lực đến $time hôm nay';
+  }
+
+  @override
+  String get ticketActivateButton => 'Kích hoạt';
+
+  @override
+  String get ticketActivateDialogTitle => 'Kích hoạt vé tham quan';
+
+  @override
+  String ticketActivateDialogBody(String area, String closeTime) {
+    return 'Bắt đầu lượt tham quan $area? Vé có hiệu lực đến $closeTime hôm nay.';
+  }
+
+  @override
+  String ticketClosingSoonWarning(String closeTime) {
+    return 'Địa điểm sắp đóng cửa, vé sẽ hết lượt lúc $closeTime.';
+  }
+
+  @override
+  String get ticketActivateLater => 'Để sau';
+
+  @override
+  String ticketActivatedSuccess(String area) {
+    return 'Đã kích hoạt vé tham quan $area.';
+  }
+
+  @override
+  String ticketActivationTooEarly(String date) {
+    return 'Vé của bạn có hiệu lực ngày $date. Hôm nay chưa thể kích hoạt.';
+  }
+
+  @override
+  String ticketActivationExpired(String date) {
+    return 'Vé đã hết hạn vào ngày $date.';
+  }
+
+  @override
+  String ticketOutsideOpeningHours(
+    String area,
+    String openTime,
+    String closeTime,
+  ) {
+    return '$area mở cửa từ $openTime đến $closeTime.';
+  }
+
+  @override
+  String get ticketOutsideOpeningHoursGeneric =>
+      'Đang ngoài giờ mở cửa của địa điểm.';
+
+  @override
+  String ticketWrongSite(String otherArea) {
+    return 'Vé này dùng cho $otherArea.';
+  }
+
+  @override
+  String get ticketWrongSiteFallbackArea => 'địa điểm khác';
+
+  @override
+  String get ticketNotActivatable => 'Vé không ở trạng thái có thể kích hoạt.';
+
+  @override
+  String get ticketBeaconInvalid =>
+      'Không xác minh được thiết bị beacon của địa điểm. Vui lòng thử lại hoặc dùng nút Kích hoạt trên ứng dụng.';
+
+  @override
+  String calendarMonthYear(int month, int year) {
+    return 'Tháng $month/$year';
+  }
+
+  @override
+  String tourProgressCount(int visited, int total) {
+    return 'Bạn đã xem $visited/$total điểm nổi bật';
+  }
+
+  @override
+  String get tourProgressCompleted => 'Bạn đã xem hết các điểm nổi bật';
+
+  @override
+  String get tourHighlightsSheetTitle => 'Điểm nổi bật';
+
+  @override
+  String tourHighlightsSheetSubtitle(int visited, int total) {
+    return 'Đã xem $visited/$total';
+  }
+
+  @override
+  String tourNearbySingle(String name) {
+    return 'Bạn đang ở gần $name';
+  }
+
+  @override
+  String tourNearbyZone(String beacon, int count) {
+    return 'Bạn đang ở khu vực $beacon · $count hiện vật';
+  }
+
+  @override
+  String tourNearbyZoneBanner(String beacon) {
+    return 'Bạn đang ở khu vực $beacon';
+  }
+
+  @override
+  String get tourReplayAudio => 'Nghe lại';
+
+  @override
+  String get tourViewChoices => 'Xem';
+
+  @override
+  String get settingsAutoplayAudio => 'Tự phát thuyết minh';
 }

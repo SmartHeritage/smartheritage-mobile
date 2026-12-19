@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../data/artifact_repository.dart';
+import '../../data/catalog_search.dart';
 import '../../data/mock_data.dart';
 import '../../data/news_repository.dart';
 import '../../l10n/l10n.dart';
@@ -9,12 +12,14 @@ import '../../state/auth_state.dart';
 import '../../state/beacon_scan_state.dart';
 import '../../state/news_inbox_state.dart';
 import '../../state/language_state.dart';
+import '../../state/tour_progress_state.dart';
 import '../../state/visit_history_state.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/artifact_widgets.dart';
 import '../../widgets/beacon_choice_sheet.dart';
 import '../../widgets/catalog_status_view.dart';
 import '../../widgets/ticket_required_sheet.dart';
+import '../../widgets/tour_progress_widgets.dart';
 import '../about/about_screen.dart';
 import '../artifact/artifact_detail_screen.dart';
 import '../favorites/favorites_screen.dart';
@@ -26,6 +31,8 @@ import '../news/news_detail_screen.dart';
 import '../profile/language_screen.dart';
 import '../profile/profile_screen.dart';
 import '../navigation/directions_screen.dart';
+import '../../data/ticket_repository.dart';
+import '../tickets/ticket_widgets.dart';
 import '../tickets/tickets_screen.dart';
 import 'home_screen.dart' show BeaconDetectedSheet;
 
@@ -55,30 +62,36 @@ class HomeScreenV2 extends StatefulWidget {
 
 class _HomeScreenV2State extends State<HomeScreenV2> {
   final _scan = BeaconScanController.instance;
+  final _progress = TourProgressController.instance;
   final _searchController = TextEditingController();
   bool _sheetShown = false;
   String _query = '';
 
+  void _onProgressLifecycle() {}
+
   @override
   void initState() {
     super.initState();
+    _progress.addListener(_onProgressLifecycle);
+    _progress.requestRefresh();
     _scan.addListener(_onScanChanged);
   }
 
   @override
   void dispose() {
     _scan.removeListener(_onScanChanged);
+    _progress.removeListener(_onProgressLifecycle);
     _searchController.dispose();
     super.dispose();
   }
 
   /// Lọc theo tên, thời kỳ và khu trưng bày — như ô tìm kiếm của V1.
   List<Artifact> get _results {
-    final q = _query.trim().toLowerCase();
+    final q = catalogSearchKey(_query.trim());
     return ArtifactRepository.instance.artifacts.where((a) {
-      return a.name.toLowerCase().contains(q) ||
-          a.era.toLowerCase().contains(q) ||
-          a.zone.toLowerCase().contains(q);
+      return catalogSearchKey(a.name).contains(q) ||
+          catalogSearchKey(a.era).contains(q) ||
+          catalogSearchKey(a.zone).contains(q);
     }).toList();
   }
 
@@ -86,6 +99,12 @@ class _HomeScreenV2State extends State<HomeScreenV2> {
   /// Beacon nhiều hiện vật: hiện danh sách, đợi khách chọn rồi mới làm như
   /// trên với hiện vật được chọn.
   void _onScanChanged() {
+    if (_scan.pendingActivation case final activation?
+        when !_sheetShown && mounted) {
+      _scan.consumePendingActivation();
+      _showTicketActivationDialog(activation);
+      return;
+    }
     if (_scan.ticketRequired && !_sheetShown && mounted) {
       final artifactId = _scan.ticketArtifactId;
       _scan.consumeTicketRequired();
@@ -95,12 +114,67 @@ class _HomeScreenV2State extends State<HomeScreenV2> {
     final artifact = _scan.detected;
     if (artifact == null || _sheetShown || !mounted) return;
     final choices = _scan.detectedChoices;
+    final zone = _scan.currentZone;
     _scan.consumeDetection();
     if (choices.length > 1) {
-      _showChoiceSheet(choices);
+      final allSeen = choices.every((a) => _progress.hasSeenToday(a.id));
+      if (!allSeen) {
+        _showChoiceSheet(choices);
+        return;
+      }
+      final beaconName = beaconDisplayName(context, zone);
+      showBeaconRescanBanner(
+        context,
+        message: context.l10n.tourNearbyZoneBanner(beaconName),
+        actionLabel: context.l10n.tourViewChoices,
+        onAction: () {
+          if (mounted && !_sheetShown) {
+            _showChoiceSheet(choices);
+          }
+        },
+      );
       return;
     }
-    _showBeaconSheet(artifact);
+
+    // M3: Kiểm tra seenToday TRƯỚC khi ghi recordBeaconVisit.
+    final alreadySeen = _progress.hasSeenToday(artifact.id);
+    if (!alreadySeen) {
+      unawaited(_progress.markSeenToday(artifact.id));
+      _showBeaconSheet(artifact);
+      return;
+    }
+    unawaited(VisitHistoryController.instance.recordBeaconVisit(artifact));
+    showBeaconRescanBanner(
+      context,
+      message: context.l10n.tourNearbySingle(artifact.name),
+      actionLabel: context.l10n.tourReplayAudio,
+      onAction: () {
+        if (mounted) {
+          openArtifactDetail(context, artifact, autoplayAudio: true);
+        }
+      },
+    );
+  }
+
+  Future<void> _showTicketActivationDialog(
+    PendingTicketActivation activation,
+  ) async {
+    _sheetShown = true;
+    try {
+      final activated = await promptAndActivateTicket(
+        context,
+        pass: activation.pass,
+        method: ActivationMethod.beacon,
+        beacon: activation.beacon,
+        closingWarningMinutes: activation.closingWarningMinutes,
+        onSnoozed: () => _scan.snoozeActivation(activation.pass.id),
+      );
+      if (activated == null) {
+        _scan.releaseActivationPrompt(activation.pass.id);
+      }
+    } finally {
+      _sheetShown = false;
+    }
   }
 
   Future<void> _showChoiceSheet(List<Artifact> choices) async {
@@ -116,6 +190,10 @@ class _HomeScreenV2State extends State<HomeScreenV2> {
     _sheetShown = false;
     if (picked == null || !mounted) return;
     _scan.reportChoice(picked);
+    final alreadySeen = _progress.hasSeenToday(picked.id);
+    if (!alreadySeen) {
+      unawaited(_progress.markSeenToday(picked.id));
+    }
     _showBeaconSheet(picked);
   }
 
@@ -178,6 +256,7 @@ class _HomeScreenV2State extends State<HomeScreenV2> {
         onRefresh: () => Future.wait([
           ArtifactRepository.instance.refresh(),
           NewsRepository.instance.refresh(),
+          TourProgressController.instance.refreshNow(),
         ]),
         child: ListView(
           padding: EdgeInsets.only(
@@ -196,6 +275,12 @@ class _HomeScreenV2State extends State<HomeScreenV2> {
             if (searching)
               ..._buildSearchResults(context)
             else ...[
+              const TourProgressSection(
+                padding: EdgeInsets.symmetric(horizontal: 20),
+              ),
+              const NearbyBeaconSection(
+                padding: EdgeInsets.symmetric(horizontal: 20),
+              ),
               _pad(const _HeroCard()),
               const SizedBox(height: 22),
               _pad(_buildFeatureGrid(context)),

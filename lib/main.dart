@@ -7,6 +7,7 @@ import 'screens/splash_screen.dart';
 import 'services/mapbox_config.dart';
 import 'state/auth_state.dart';
 import 'state/language_state.dart';
+import 'state/tour_progress_state.dart';
 import 'state/visit_history_state.dart';
 import 'theme/app_theme.dart';
 
@@ -25,6 +26,7 @@ void main() {
 /// ngôn ngữ đã chọn để nội dung về đúng thứ tiếng ngay lần tải đầu.
 Future<void> _bootstrap() async {
   await AuthController.instance.restoreSession();
+  await TourProgressController.instance.load();
   await LanguageController.instance.load();
   // Tin tức độc lập với hiện vật — tải song song, hỏng bên nào không kéo
   // bên kia.

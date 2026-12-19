@@ -131,6 +131,22 @@ class _Backend {
             },
         ]);
       }
+      if (path == '/payments/visit-dates') {
+        final area = req.url.queryParameters['tourismAreaId'] ?? 'hue';
+        return _json({
+          'tourismAreaId': area,
+          'maxAdvanceDays': 30,
+          'closingWarningMinutes': 30,
+          'days': [
+            {
+              'date': '2026-12-23',
+              'available': true,
+              'opensAt': '2026-12-23T08:00:00+07:00',
+              'closesAt': '2026-12-23T17:00:00+07:00',
+            },
+          ],
+        });
+      }
       if (path == '/payments/passes') return _json(const []);
       return _json(const []);
     }),
@@ -257,6 +273,9 @@ void main() {
       expect(find.byType(TicketRequiredSheet), findsNothing);
       expect(find.byType(TicketPurchaseScreen), findsOneWidget);
       expect(find.text('Bảo tàng Huế'), findsOneWidget);
+      expect(find.text('50.000 ₫'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('continue-confirm-button')));
+      await tester.pumpAndSettle();
       expect(find.textContaining('Thanh toán 50.000'), findsOneWidget);
 
       scan.stopScan();
@@ -387,6 +406,9 @@ void main() {
       // hiện vật, như quét QR.
       expect(find.byType(TicketPurchaseScreen), findsOneWidget);
       expect(find.text('Đại học FPT'), findsOneWidget);
+      expect(find.text('30.000 ₫'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('continue-confirm-button')));
+      await tester.pumpAndSettle();
       expect(find.textContaining('Thanh toán 30.000'), findsOneWidget);
 
       scan.stopScan();

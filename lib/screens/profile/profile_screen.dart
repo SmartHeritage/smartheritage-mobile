@@ -5,6 +5,7 @@ import '../../l10n/l10n.dart';
 import '../../state/auth_state.dart';
 import '../../state/beacon_scan_state.dart';
 import '../../state/language_state.dart';
+import '../../state/tour_progress_state.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/beacon_scan_toggle.dart';
 import '../about/about_screen.dart';
@@ -108,6 +109,7 @@ class ProfileScreen extends StatelessWidget {
               const SizedBox(height: 16),
               _sectionLabel(context.l10n.profileSectionDevice),
               _beaconScanItem(context),
+              if (linkAbout || showTickets) _autoplayAudioItem(context),
               const SizedBox(height: 16),
           _sectionLabel(context.l10n.profileSectionSupport),
           _menuItem(
@@ -334,6 +336,29 @@ class ProfileScreen extends StatelessWidget {
             activeThumbColor: AppColors.primary,
           ),
           onTap: () => toggleBeaconScan(context),
+        );
+      },
+    );
+  }
+
+  /// Công tắc "Tự phát thuyết minh" (M4) — mặc định bật, lưu cục bộ.
+  Widget _autoplayAudioItem(BuildContext context) {
+    final progress = TourProgressController.instance;
+    return ListenableBuilder(
+      listenable: progress,
+      builder: (context, _) {
+        final enabled = progress.autoplayEnabled;
+        return _menuItem(
+          context,
+          icon: enabled ? Icons.volume_up_outlined : Icons.volume_off_outlined,
+          title: context.l10n.settingsAutoplayAudio,
+          trailing: Switch(
+            key: const ValueKey('settings-autoplay-audio-switch'),
+            value: enabled,
+            onChanged: (value) => progress.setAutoplayEnabled(value),
+            activeThumbColor: AppColors.primary,
+          ),
+          onTap: () => progress.setAutoplayEnabled(!enabled),
         );
       },
     );

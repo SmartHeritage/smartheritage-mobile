@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../data/artifact_repository.dart';
+import '../../data/catalog_search.dart';
 import '../../data/mock_data.dart';
 import '../../l10n/l10n.dart';
 import '../../services/api_client.dart';
@@ -8,6 +9,7 @@ import '../../state/audio_player_state.dart';
 import '../../state/auth_state.dart';
 import '../../state/beacon_scan_state.dart';
 import '../../state/notification_state.dart';
+import '../../state/tour_progress_state.dart';
 import '../../state/visit_history_state.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/artifact_widgets.dart';
@@ -15,6 +17,8 @@ import '../../widgets/catalog_status_view.dart';
 import '../artifact/artifact_detail_screen.dart';
 import '../history/history_screen.dart';
 import '../notification/notification_screen.dart';
+import '../../data/ticket_repository.dart';
+import '../tickets/ticket_widgets.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -45,22 +49,49 @@ class _HomeScreenState extends State<HomeScreen> {
   /// Lọc theo tên, thời kỳ và khu trưng bày.
   List<Artifact> get _results {
     final all = ArtifactRepository.instance.artifacts;
-    final q = _query.trim().toLowerCase();
+    final q = catalogSearchKey(_query.trim());
     if (q.isEmpty) return all;
     return all.where((a) {
-      return a.name.toLowerCase().contains(q) ||
-          a.era.toLowerCase().contains(q) ||
-          a.zone.toLowerCase().contains(q);
+      return catalogSearchKey(a.name).contains(q) ||
+          catalogSearchKey(a.era).contains(q) ||
+          catalogSearchKey(a.zone).contains(q);
     }).toList();
   }
 
   /// Công tắc quét nằm ở sidebar, nhưng phần mở sheet giới thiệu vẫn thuộc
   /// trang chủ vì cần BuildContext của nó.
   void _onScanChanged() {
+    if (_scan.pendingActivation case final activation?
+        when !_sheetShown && mounted) {
+      _scan.consumePendingActivation();
+      _showTicketActivationDialog(activation);
+      return;
+    }
     final artifact = _scan.detected;
     if (artifact == null || _sheetShown || !mounted) return;
     _scan.consumeDetection();
     _showBeaconSheet(artifact);
+  }
+
+  Future<void> _showTicketActivationDialog(
+    PendingTicketActivation activation,
+  ) async {
+    _sheetShown = true;
+    try {
+      final activated = await promptAndActivateTicket(
+        context,
+        pass: activation.pass,
+        method: ActivationMethod.beacon,
+        beacon: activation.beacon,
+        closingWarningMinutes: activation.closingWarningMinutes,
+        onSnoozed: () => _scan.snoozeActivation(activation.pass.id),
+      );
+      if (activated == null) {
+        _scan.releaseActivationPrompt(activation.pass.id);
+      }
+    } finally {
+      _sheetShown = false;
+    }
   }
 
   void _showBeaconSheet(Artifact artifact) {
@@ -596,6 +627,7 @@ class _BeaconAudioStatus extends StatefulWidget {
 
 class _BeaconAudioStatusState extends State<_BeaconAudioStatus> {
   final _controller = AudioPlayerController.instance;
+  bool _checkedIntroduction = false;
   bool _hasIntroduction = false;
   bool _loading = false;
   bool _locked = false;
@@ -604,7 +636,10 @@ class _BeaconAudioStatusState extends State<_BeaconAudioStatus> {
   @override
   void initState() {
     super.initState();
-    if (AuthController.instance.isLoggedIn) _playIntroduction();
+    if (AuthController.instance.isLoggedIn &&
+        TourProgressController.instance.autoplayEnabled) {
+      _playIntroduction();
+    }
   }
 
   Future<void> _login() async {
@@ -617,6 +652,7 @@ class _BeaconAudioStatusState extends State<_BeaconAudioStatus> {
     final userId = AuthController.instance.user?.id;
     if (userId == null) return;
     setState(() {
+      _checkedIntroduction = true;
       _loading = true;
       _failed = false;
       _locked = false;
@@ -681,6 +717,17 @@ class _BeaconAudioStatusState extends State<_BeaconAudioStatus> {
         }
         if (_failed || (active && controller.error != null)) {
           return _retry(context);
+        }
+        if (!active && !_checkedIntroduction) {
+          return SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              key: const ValueKey('beacon-manual-play-button'),
+              onPressed: _playIntroduction,
+              icon: const Icon(Icons.play_arrow_rounded),
+              label: Text(context.l10n.artifactListen),
+            ),
+          );
         }
         if (!_hasIntroduction) {
           return _BeaconNoAudioNotice(artifact: widget.artifact);

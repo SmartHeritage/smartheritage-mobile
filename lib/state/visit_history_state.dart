@@ -8,6 +8,7 @@ import '../data/mock_data.dart';
 import '../l10n/l10n.dart';
 import '../services/api_client.dart';
 import 'auth_state.dart';
+import 'tour_progress_state.dart';
 
 /// Lịch sử tham quan.
 ///
@@ -204,6 +205,7 @@ class VisitHistoryController extends ChangeNotifier {
     if (hadServer) {
       try {
         await _api.delete('/visits');
+        unawaited(TourProgressController.instance.onHistoryCleared());
       } on ApiException {
         // Xoá trên server hỏng thì nạp lại để màn hình nói thật.
         await syncFromServer();

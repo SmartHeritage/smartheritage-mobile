@@ -32,6 +32,7 @@ class Artifact {
     this.lng = MockData.siteLng,
     this.attractionId,
     this.unavailableLanguage,
+    this.isHighlight = false,
   });
 
   /// Dựng từ JSON của `GET /artifacts` (smartheritage-BE).
@@ -98,6 +99,7 @@ class Artifact {
       lat: hasCoords ? lat : (decor?.lat ?? MockData.siteLat),
       lng: hasCoords ? lng : (decor?.lng ?? MockData.siteLng),
       attractionId: json['attractionId'] as String?,
+      isHighlight: json['isHighlight'] == true,
       // Khách chọn một ngôn ngữ mà hiện vật chưa có (backend trả `resolved: null`,
       // chữ và thuyết minh rỗng, không thay bằng thứ tiếng khác).
       unavailableLanguage: switch (json['language']) {
@@ -211,6 +213,9 @@ class Artifact {
   /// buộc tiếng Việt và tiếng Anh, thứ tiếng khác có thể chưa soạn. `null` = có đủ
   /// (hoặc dữ liệu mock). Khi khác `null` thì giới thiệu, mô tả, thuyết minh đều rỗng.
   final String? unavailableLanguage;
+
+  /// Điểm nổi bật của địa điểm (`isHighlight` từ backend, hợp đồng THAM-QUAN-API v1).
+  final bool isHighlight;
 }
 
 class VisitRecord {

@@ -1852,6 +1852,18 @@ abstract class AppLocalizations {
   /// **'Bạn không có quyền thực hiện thao tác này.'**
   String get error403;
 
+  /// No description provided for @error429Wait.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quá nhiều yêu cầu. Vui lòng thử lại sau {seconds} giây.'**
+  String error429Wait(int seconds);
+
+  /// No description provided for @error429.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quá nhiều yêu cầu. Vui lòng thử lại sau.'**
+  String get error429;
+
   /// No description provided for @error404.
   ///
   /// In vi, this message translates to:
@@ -2397,6 +2409,24 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Thanh toán thành công — đã mở khoá gói đầy đủ'**
   String get ticketPaidSuccess;
+
+  /// No description provided for @ticketCancelLink.
+  ///
+  /// In vi, this message translates to:
+  /// **'Huỷ đơn thanh toán'**
+  String get ticketCancelLink;
+
+  /// No description provided for @ticketCancelLinkWarning.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chỉ huỷ nếu bạn chưa chuyển tiền. Sau khi Pay2S xác nhận, liên kết thanh toán này sẽ hết hiệu lực.'**
+  String get ticketCancelLinkWarning;
+
+  /// No description provided for @ticketOfferUnavailable.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa tải được giá vé tại'**
+  String get ticketOfferUnavailable;
 
   /// No description provided for @ticketOrderCancelled.
   ///
@@ -3129,6 +3159,394 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Trợ lý trả lời câu hỏi về hiện vật, khu vực và địa điểm bạn tham quan.'**
   String get chatLoginMessage;
+
+  /// No description provided for @myTicketsTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vé của tôi'**
+  String get myTicketsTitle;
+
+  /// No description provided for @myTicketsBuyNew.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mua vé'**
+  String get myTicketsBuyNew;
+
+  /// No description provided for @myTicketsChooseSiteTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn địa điểm mua vé'**
+  String get myTicketsChooseSiteTitle;
+
+  /// No description provided for @myTicketsUpcomingSection.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sắp tới / đang dùng'**
+  String get myTicketsUpcomingSection;
+
+  /// No description provided for @myTicketsHistorySection.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lịch sử'**
+  String get myTicketsHistorySection;
+
+  /// No description provided for @myTicketsEmpty.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn chưa có vé tham quan nào.'**
+  String get myTicketsEmpty;
+
+  /// No description provided for @myTicketsEmptyUpcoming.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có vé sắp tới hoặc đang sử dụng.'**
+  String get myTicketsEmptyUpcoming;
+
+  /// No description provided for @myTicketsEmptyHistory.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có vé trong lịch sử.'**
+  String get myTicketsEmptyHistory;
+
+  /// No description provided for @ticketStatusNotActivated.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa kích hoạt'**
+  String get ticketStatusNotActivated;
+
+  /// No description provided for @ticketStatusActivated.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã kích hoạt'**
+  String get ticketStatusActivated;
+
+  /// No description provided for @ticketStatusUsed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã sử dụng'**
+  String get ticketStatusUsed;
+
+  /// No description provided for @ticketStatusExpired.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hết hạn'**
+  String get ticketStatusExpired;
+
+  /// No description provided for @ticketStatusRefunded.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã hoàn tiền'**
+  String get ticketStatusRefunded;
+
+  /// No description provided for @orderStatusPending.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chờ thanh toán'**
+  String get orderStatusPending;
+
+  /// No description provided for @orderStatusPaid.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã thanh toán'**
+  String get orderStatusPaid;
+
+  /// No description provided for @orderStatusCancelled.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã hủy'**
+  String get orderStatusCancelled;
+
+  /// No description provided for @orderStatusExpired.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hết hạn thanh toán'**
+  String get orderStatusExpired;
+
+  /// No description provided for @visitDayReasonPast.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngày đã qua'**
+  String get visitDayReasonPast;
+
+  /// No description provided for @visitDayReasonAfterClosing.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hôm nay đã hết giờ mở cửa'**
+  String get visitDayReasonAfterClosing;
+
+  /// No description provided for @visitDayReasonTooFar.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chỉ đặt trước tối đa {maxAdvanceDays} ngày'**
+  String visitDayReasonTooFar(int maxAdvanceDays);
+
+  /// No description provided for @visitDayReasonClosedWeekday.
+  ///
+  /// In vi, this message translates to:
+  /// **'Địa điểm không mở cửa ngày này'**
+  String get visitDayReasonClosedWeekday;
+
+  /// No description provided for @visitDayReasonClosedDateWithNote.
+  ///
+  /// In vi, this message translates to:
+  /// **'Địa điểm đóng cửa: {note}'**
+  String visitDayReasonClosedDateWithNote(String note);
+
+  /// No description provided for @visitDayReasonClosedDate.
+  ///
+  /// In vi, this message translates to:
+  /// **'Địa điểm đóng cửa ngày này'**
+  String get visitDayReasonClosedDate;
+
+  /// No description provided for @visitDayReasonNoOpeningHours.
+  ///
+  /// In vi, this message translates to:
+  /// **'Địa điểm chưa mở bán vé'**
+  String get visitDayReasonNoOpeningHours;
+
+  /// No description provided for @ticketSelectVisitDate.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chọn ngày đi'**
+  String get ticketSelectVisitDate;
+
+  /// No description provided for @ticketContinueConfirm.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tiếp tục'**
+  String get ticketContinueConfirm;
+
+  /// No description provided for @ticketConfirmTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xác nhận mua vé'**
+  String get ticketConfirmTitle;
+
+  /// No description provided for @ticketConfirmChangeDate.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đổi ngày đi'**
+  String get ticketConfirmChangeDate;
+
+  /// No description provided for @ticketFieldSite.
+  ///
+  /// In vi, this message translates to:
+  /// **'Địa điểm'**
+  String get ticketFieldSite;
+
+  /// No description provided for @ticketFieldPackage.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gói vé'**
+  String get ticketFieldPackage;
+
+  /// No description provided for @ticketFieldPrice.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giá vé'**
+  String get ticketFieldPrice;
+
+  /// No description provided for @ticketFieldVisitDate.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngày đi'**
+  String get ticketFieldVisitDate;
+
+  /// No description provided for @ticketFieldValidityWindow.
+  ///
+  /// In vi, this message translates to:
+  /// **'Khung hiệu lực'**
+  String get ticketFieldValidityWindow;
+
+  /// No description provided for @ticketNoChangeNoRefundNotice.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vé chỉ có hiệu lực đúng ngày đã chọn, không đổi ngày, không hoàn tiền.'**
+  String get ticketNoChangeNoRefundNotice;
+
+  /// No description provided for @ticketAlreadyExistsForDate.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn đã có vé cho {area} ngày {date}'**
+  String ticketAlreadyExistsForDate(String area, String date);
+
+  /// No description provided for @ticketViewMyTickets.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem vé'**
+  String get ticketViewMyTickets;
+
+  /// No description provided for @ticketOrderExpiredMessage.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đơn đã hết hạn thanh toán'**
+  String get ticketOrderExpiredMessage;
+
+  /// No description provided for @ticketNoAvailableDays.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hiện không có ngày mở bán hợp lệ cho địa điểm này.'**
+  String get ticketNoAvailableDays;
+
+  /// No description provided for @ticketValidUntilToday.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hiệu lực đến {time} hôm nay'**
+  String ticketValidUntilToday(String time);
+
+  /// No description provided for @ticketActivateButton.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kích hoạt'**
+  String get ticketActivateButton;
+
+  /// No description provided for @ticketActivateDialogTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kích hoạt vé tham quan'**
+  String get ticketActivateDialogTitle;
+
+  /// No description provided for @ticketActivateDialogBody.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bắt đầu lượt tham quan {area}? Vé có hiệu lực đến {closeTime} hôm nay.'**
+  String ticketActivateDialogBody(String area, String closeTime);
+
+  /// No description provided for @ticketClosingSoonWarning.
+  ///
+  /// In vi, this message translates to:
+  /// **'Địa điểm sắp đóng cửa, vé sẽ hết lượt lúc {closeTime}.'**
+  String ticketClosingSoonWarning(String closeTime);
+
+  /// No description provided for @ticketActivateLater.
+  ///
+  /// In vi, this message translates to:
+  /// **'Để sau'**
+  String get ticketActivateLater;
+
+  /// No description provided for @ticketActivatedSuccess.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã kích hoạt vé tham quan {area}.'**
+  String ticketActivatedSuccess(String area);
+
+  /// No description provided for @ticketActivationTooEarly.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vé của bạn có hiệu lực ngày {date}. Hôm nay chưa thể kích hoạt.'**
+  String ticketActivationTooEarly(String date);
+
+  /// No description provided for @ticketActivationExpired.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vé đã hết hạn vào ngày {date}.'**
+  String ticketActivationExpired(String date);
+
+  /// No description provided for @ticketOutsideOpeningHours.
+  ///
+  /// In vi, this message translates to:
+  /// **'{area} mở cửa từ {openTime} đến {closeTime}.'**
+  String ticketOutsideOpeningHours(
+    String area,
+    String openTime,
+    String closeTime,
+  );
+
+  /// No description provided for @ticketOutsideOpeningHoursGeneric.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang ngoài giờ mở cửa của địa điểm.'**
+  String get ticketOutsideOpeningHoursGeneric;
+
+  /// No description provided for @ticketWrongSite.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vé này dùng cho {otherArea}.'**
+  String ticketWrongSite(String otherArea);
+
+  /// No description provided for @ticketWrongSiteFallbackArea.
+  ///
+  /// In vi, this message translates to:
+  /// **'địa điểm khác'**
+  String get ticketWrongSiteFallbackArea;
+
+  /// No description provided for @ticketNotActivatable.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vé không ở trạng thái có thể kích hoạt.'**
+  String get ticketNotActivatable;
+
+  /// No description provided for @ticketBeaconInvalid.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không xác minh được thiết bị beacon của địa điểm. Vui lòng thử lại hoặc dùng nút Kích hoạt trên ứng dụng.'**
+  String get ticketBeaconInvalid;
+
+  /// No description provided for @calendarMonthYear.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tháng {month}/{year}'**
+  String calendarMonthYear(int month, int year);
+
+  /// No description provided for @tourProgressCount.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn đã xem {visited}/{total} điểm nổi bật'**
+  String tourProgressCount(int visited, int total);
+
+  /// No description provided for @tourProgressCompleted.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn đã xem hết các điểm nổi bật'**
+  String get tourProgressCompleted;
+
+  /// No description provided for @tourHighlightsSheetTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Điểm nổi bật'**
+  String get tourHighlightsSheetTitle;
+
+  /// No description provided for @tourHighlightsSheetSubtitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã xem {visited}/{total}'**
+  String tourHighlightsSheetSubtitle(int visited, int total);
+
+  /// No description provided for @tourNearbySingle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn đang ở gần {name}'**
+  String tourNearbySingle(String name);
+
+  /// No description provided for @tourNearbyZone.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn đang ở khu vực {beacon} · {count} hiện vật'**
+  String tourNearbyZone(String beacon, int count);
+
+  /// No description provided for @tourNearbyZoneBanner.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bạn đang ở khu vực {beacon}'**
+  String tourNearbyZoneBanner(String beacon);
+
+  /// No description provided for @tourReplayAudio.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nghe lại'**
+  String get tourReplayAudio;
+
+  /// No description provided for @tourViewChoices.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem'**
+  String get tourViewChoices;
+
+  /// No description provided for @settingsAutoplayAudio.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tự phát thuyết minh'**
+  String get settingsAutoplayAudio;
 }
 
 class _AppLocalizationsDelegate

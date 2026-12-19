@@ -451,6 +451,15 @@
   "error400": "Dữ liệu gửi lên không hợp lệ.",
   "error401": "Phiên đăng nhập đã hết hạn.",
   "error403": "Bạn không có quyền thực hiện thao tác này.",
+  "error429Wait": "Quá nhiều yêu cầu. Vui lòng thử lại sau {seconds} giây.",
+  "@error429Wait": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "error429": "Quá nhiều yêu cầu. Vui lòng thử lại sau.",
   "error404": "Không tìm thấy dữ liệu.",
   "errorServer": "Máy chủ gặp sự cố ({status}).",
   "@errorServer": {
@@ -570,6 +579,9 @@
   "ticketCheckAgain": "Tôi đã thanh toán — kiểm tra lại",
   "ticketStillPending": "Chưa nhận được thanh toán. Nếu bạn vừa trả, vui lòng đợi thêm ít phút.",
   "ticketPaidSuccess": "Thanh toán thành công — đã mở khoá gói đầy đủ",
+  "ticketCancelLink": "Huỷ đơn thanh toán",
+  "ticketCancelLinkWarning": "Chỉ huỷ nếu bạn chưa chuyển tiền. Sau khi Pay2S xác nhận, liên kết thanh toán này sẽ hết hiệu lực.",
+  "ticketOfferUnavailable": "Chưa tải được giá vé tại",
   "ticketOrderCancelled": "Đơn thanh toán đã bị huỷ. Bạn có thể nâng cấp lại.",
   "ticketOrderStuck": "Không tạo được trang thanh toán cho đơn của bạn. Hãy huỷ đơn này rồi tạo đơn mới.",
   "ticketCancelStuckOrder": "Huỷ đơn treo và tạo đơn mới",
@@ -798,5 +810,212 @@
   "chatSuggestArtifactHistory": "Hiện vật này có lịch sử ra sao?",
   "chatSuggestArtifactFact": "Kể tôi nghe một điều thú vị về hiện vật này",
   "chatLoginTitle": "Đăng nhập để hỏi trợ lý ảo",
-  "chatLoginMessage": "Trợ lý trả lời câu hỏi về hiện vật, khu vực và địa điểm bạn tham quan."
+  "chatLoginMessage": "Trợ lý trả lời câu hỏi về hiện vật, khu vực và địa điểm bạn tham quan.",
+  "myTicketsTitle": "Vé của tôi",
+  "myTicketsBuyNew": "Mua vé",
+  "myTicketsChooseSiteTitle": "Chọn địa điểm mua vé",
+  "myTicketsUpcomingSection": "Sắp tới / đang dùng",
+  "myTicketsHistorySection": "Lịch sử",
+  "myTicketsEmpty": "Bạn chưa có vé tham quan nào.",
+  "myTicketsEmptyUpcoming": "Chưa có vé sắp tới hoặc đang sử dụng.",
+  "myTicketsEmptyHistory": "Chưa có vé trong lịch sử.",
+  "ticketStatusNotActivated": "Chưa kích hoạt",
+  "ticketStatusActivated": "Đã kích hoạt",
+  "ticketStatusUsed": "Đã sử dụng",
+  "ticketStatusExpired": "Hết hạn",
+  "ticketStatusRefunded": "Đã hoàn tiền",
+  "orderStatusPending": "Chờ thanh toán",
+  "orderStatusPaid": "Đã thanh toán",
+  "orderStatusCancelled": "Đã hủy",
+  "orderStatusExpired": "Hết hạn thanh toán",
+  "visitDayReasonPast": "Ngày đã qua",
+  "visitDayReasonAfterClosing": "Hôm nay đã hết giờ mở cửa",
+  "visitDayReasonTooFar": "Chỉ đặt trước tối đa {maxAdvanceDays} ngày",
+  "@visitDayReasonTooFar": {
+    "placeholders": {
+      "maxAdvanceDays": {
+        "type": "int"
+      }
+    }
+  },
+  "visitDayReasonClosedWeekday": "Địa điểm không mở cửa ngày này",
+  "visitDayReasonClosedDateWithNote": "Địa điểm đóng cửa: {note}",
+  "@visitDayReasonClosedDateWithNote": {
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    }
+  },
+  "visitDayReasonClosedDate": "Địa điểm đóng cửa ngày này",
+  "visitDayReasonNoOpeningHours": "Địa điểm chưa mở bán vé",
+  "ticketSelectVisitDate": "Chọn ngày đi",
+  "ticketContinueConfirm": "Tiếp tục",
+  "ticketConfirmTitle": "Xác nhận mua vé",
+  "ticketConfirmChangeDate": "Đổi ngày đi",
+  "ticketFieldSite": "Địa điểm",
+  "ticketFieldPackage": "Gói vé",
+  "ticketFieldPrice": "Giá vé",
+  "ticketFieldVisitDate": "Ngày đi",
+  "ticketFieldValidityWindow": "Khung hiệu lực",
+  "ticketNoChangeNoRefundNotice": "Vé chỉ có hiệu lực đúng ngày đã chọn, không đổi ngày, không hoàn tiền.",
+  "ticketAlreadyExistsForDate": "Bạn đã có vé cho {area} ngày {date}",
+  "@ticketAlreadyExistsForDate": {
+    "placeholders": {
+      "area": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "ticketViewMyTickets": "Xem vé",
+  "ticketOrderExpiredMessage": "Đơn đã hết hạn thanh toán",
+  "ticketNoAvailableDays": "Hiện không có ngày mở bán hợp lệ cho địa điểm này.",
+  "ticketValidUntilToday": "Hiệu lực đến {time} hôm nay",
+  "@ticketValidUntilToday": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "ticketActivateButton": "Kích hoạt",
+  "ticketActivateDialogTitle": "Kích hoạt vé tham quan",
+  "ticketActivateDialogBody": "Bắt đầu lượt tham quan {area}? Vé có hiệu lực đến {closeTime} hôm nay.",
+  "@ticketActivateDialogBody": {
+    "placeholders": {
+      "area": {
+        "type": "String"
+      },
+      "closeTime": {
+        "type": "String"
+      }
+    }
+  },
+  "ticketClosingSoonWarning": "Địa điểm sắp đóng cửa, vé sẽ hết lượt lúc {closeTime}.",
+  "@ticketClosingSoonWarning": {
+    "placeholders": {
+      "closeTime": {
+        "type": "String"
+      }
+    }
+  },
+  "ticketActivateLater": "Để sau",
+  "ticketActivatedSuccess": "Đã kích hoạt vé tham quan {area}.",
+  "@ticketActivatedSuccess": {
+    "placeholders": {
+      "area": {
+        "type": "String"
+      }
+    }
+  },
+  "ticketActivationTooEarly": "Vé của bạn có hiệu lực ngày {date}. Hôm nay chưa thể kích hoạt.",
+  "@ticketActivationTooEarly": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "ticketActivationExpired": "Vé đã hết hạn vào ngày {date}.",
+  "@ticketActivationExpired": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "ticketOutsideOpeningHours": "{area} mở cửa từ {openTime} đến {closeTime}.",
+  "@ticketOutsideOpeningHours": {
+    "placeholders": {
+      "area": {
+        "type": "String"
+      },
+      "openTime": {
+        "type": "String"
+      },
+      "closeTime": {
+        "type": "String"
+      }
+    }
+  },
+  "ticketOutsideOpeningHoursGeneric": "Đang ngoài giờ mở cửa của địa điểm.",
+  "ticketWrongSite": "Vé này dùng cho {otherArea}.",
+  "@ticketWrongSite": {
+    "placeholders": {
+      "otherArea": {
+        "type": "String"
+      }
+    }
+  },
+  "ticketWrongSiteFallbackArea": "địa điểm khác",
+  "ticketNotActivatable": "Vé không ở trạng thái có thể kích hoạt.",
+  "ticketBeaconInvalid": "Không xác minh được thiết bị beacon của địa điểm. Vui lòng thử lại hoặc dùng nút Kích hoạt trên ứng dụng.",
+  "calendarMonthYear": "Tháng {month}/{year}",
+  "@calendarMonthYear": {
+    "placeholders": {
+      "month": {
+        "type": "int"
+      },
+      "year": {
+        "type": "int"
+      }
+    }
+  },
+  "tourProgressCount": "Bạn đã xem {visited}/{total} điểm nổi bật",
+  "@tourProgressCount": {
+    "placeholders": {
+      "visited": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "tourProgressCompleted": "Bạn đã xem hết các điểm nổi bật",
+  "tourHighlightsSheetTitle": "Điểm nổi bật",
+  "tourHighlightsSheetSubtitle": "Đã xem {visited}/{total}",
+  "@tourHighlightsSheetSubtitle": {
+    "placeholders": {
+      "visited": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "tourNearbySingle": "Bạn đang ở gần {name}",
+  "@tourNearbySingle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "tourNearbyZone": "Bạn đang ở khu vực {beacon} · {count} hiện vật",
+  "@tourNearbyZone": {
+    "placeholders": {
+      "beacon": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tourNearbyZoneBanner": "Bạn đang ở khu vực {beacon}",
+  "@tourNearbyZoneBanner": {
+    "placeholders": {
+      "beacon": {
+        "type": "String"
+      }
+    }
+  },
+  "tourReplayAudio": "Nghe lại",
+  "tourViewChoices": "Xem",
+  "settingsAutoplayAudio": "Tự phát thuyết minh"
 }

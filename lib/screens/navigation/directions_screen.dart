@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../data/artifact_repository.dart';
+import '../../data/catalog_search.dart';
 import '../../data/attraction.dart';
 import '../../data/mock_data.dart';
 import '../../l10n/l10n.dart';
@@ -114,7 +115,7 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
     final all = (widget.artifacts ?? repo.artifacts)
         .where((a) => (a.attractionId ?? '').isNotEmpty)
         .toList();
-    final q = _query.trim().toLowerCase();
+    final q = catalogSearchKey(_query.trim());
 
     // Gom theo địa điểm, giữ thứ tự danh sách địa điểm; hiện vật không rõ địa
     // điểm xếp cuối, không có tiêu đề nhóm.
@@ -123,8 +124,8 @@ class _DirectionsScreenState extends State<DirectionsScreen> {
       final attraction = _attractionOf(artifact, attractions);
       final zone = attraction?.name ?? artifact.zone;
       if (q.isNotEmpty &&
-          !artifact.name.toLowerCase().contains(q) &&
-          !zone.toLowerCase().contains(q)) {
+          !catalogSearchKey(artifact.name).contains(q) &&
+          !catalogSearchKey(zone).contains(q)) {
         continue;
       }
       groups.putIfAbsent(attraction?.tourismAreaId, () => []).add((artifact, attraction));

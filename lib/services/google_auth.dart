@@ -48,13 +48,14 @@ class GoogleAuth {
 
   Future<void>? _ready;
 
-  /// Khởi tạo Firebase + Google Sign-In lần đầu cần tới, không làm ở `main`:
-  /// máy chưa có file cấu hình Firebase (google-services.json) vẫn mở app
-  /// bình thường, chỉ nút Google báo lỗi.
+  /// Android có thể báo NoCredential trước khi cần Firebase để đổi token.
+  /// Giữ thứ tự khởi tạo cũ cho các nền tảng khác.
   Future<void> _ensureReady() {
     return _ready ??=
         () async {
-          if (Firebase.apps.isEmpty) await Firebase.initializeApp();
+          if (defaultTargetPlatform != TargetPlatform.android && Firebase.apps.isEmpty) {
+            await Firebase.initializeApp();
+          }
           await GoogleSignIn.instance.initialize(
             serverClientId: AppConfig.googleClientId,
           );
@@ -75,6 +76,7 @@ class GoogleAuth {
       if (googleIdToken == null) {
         throw ApiException(appStrings.googleSignInFailed);
       }
+      if (Firebase.apps.isEmpty) await Firebase.initializeApp();
       final result = await FirebaseAuth.instance.signInWithCredential(
         GoogleAuthProvider.credential(idToken: googleIdToken),
       );
@@ -116,7 +118,7 @@ class GoogleAuth {
       await _ready;
       await Future.wait([
         GoogleSignIn.instance.signOut(),
-        FirebaseAuth.instance.signOut(),
+        if (Firebase.apps.isNotEmpty) FirebaseAuth.instance.signOut(),
       ]);
     } catch (e) {
       // Phiên của app đã xoá rồi; còn sót trạng thái Google thì chỉ là lần

@@ -24,6 +24,7 @@ class AudioPlayerController extends ChangeNotifier {
       // token không đi qua cổng localhost cleartext, bản release không cần
       // mở cleartext.
       : _player = player ?? AudioPlayer(useProxyForRequestHeaders: false) {
+    _catalog.addListener(_syncCatalog);
     _sub = _player.playerStateStream.listen((state) {
       if (state.processingState == ProcessingState.completed) {
         // Đang nghe theo danh sách thì sang bài kế như app nhạc; hết danh sách
@@ -54,6 +55,7 @@ class AudioPlayerController extends ChangeNotifier {
   static set instance(AudioPlayerController controller) =>
       _instance = controller;
 
+  final _catalog = ArtifactRepository.instance;
   final AudioPlayer _player;
   StreamSubscription<PlayerState>? _sub;
   StreamSubscription<Duration>? _posSub;
@@ -323,6 +325,30 @@ class AudioPlayerController extends ChangeNotifier {
     notifyListeners();
   }
 
+  // Chỉ đồng bộ từ danh mục đã tải xong. Lỗi mạng không phải là gỡ hiện vật.
+  void _syncCatalog() {
+    final current = artifact;
+    if (current == null ||
+        (_catalog.status != ArtifactLoadStatus.success &&
+            _catalog.status != ArtifactLoadStatus.empty)) {
+      return;
+    }
+    final latest = _catalog.tryById(current.id);
+    if (latest == null || (!_isIntroduction && current.audioUrl != latest.audioUrl)) {
+      close();
+      return;
+    }
+    artifact = latest;
+    if (queue.isNotEmpty) {
+      final byId = {for (final item in _catalog.artifacts) item.id: item};
+      queue = [
+        for (final old in queue)
+          if (byId[old.id] case final item? when item.hasAudio) item,
+      ];
+    }
+    notifyListeners();
+  }
+
   /// Đăng xuất / hết phiên: audio của tài khoản cũ không được phát tiếp cho
   /// người sau (RELEASE-BE-02). Không dựng player nếu chưa từng dùng.
   static void stopForSessionChange() => _instance?.close();
@@ -342,6 +368,7 @@ class AudioPlayerController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _catalog.removeListener(_syncCatalog);
     _sub?.cancel();
     _posSub?.cancel();
     _durSub?.cancel();
